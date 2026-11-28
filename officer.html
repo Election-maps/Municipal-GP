@@ -21,7 +21,7 @@
   <!-- MQTT.js library -->
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <!-- Pre-loaded Forces Data (Routes, SF, SSF, QRTs, Reserve Parties) -->
-  <script src="route_mobiles_data.js?v=20261128_p2_v10"></script>
+  <script src="route_mobiles_data.js?v=20261128_p2_v11"></script>
   <!-- Pre-loaded Srikakulam Mandals GeoJSON Boundaries -->
   <script src="srikakulam_mandals.js?v=20261119_v3"></script>
 
@@ -1834,7 +1834,7 @@
     if (cleanPhone === '6309990824' || cleanId === 'SSF_Srikakulam_Town_4') return 'CI, SKL II Town PS';
     if (cleanPhone === '6309990836' || cleanId === 'SSF_Srikakulam_Town_6') return 'WCI, Women PS';
     if (cleanPhone === '6309990835' || cleanId === 'SSF_Kanchili_1') return 'CI, CCS Srikakulam';
-    if (cleanPhone === '6309990947' || cleanId === 'SSF_Kanchili_2') return 'CI, Cyber Cell';
+    if (cleanPhone === '6309990947' || cleanId === 'SSF_Amadalavalasa_2_2' || cleanId === 'SSF_Amadalavalasa_2') return 'CI, Cyber Cell';
     if (cleanPhone === '6309990833' || cleanId === 'SSF_Mandasa_2' || cleanId === 'SSF_Laveru_1_11' || (unitName && unitName.includes('Laveru') && cleanPhone === '6309990833')) return 'CI, DCRB Srikakulam';
     if (cleanPhone === '6309990809' || cleanId === 'SSF_Ichapuram_2') return 'CI, Traffic PS';
 
@@ -2074,13 +2074,24 @@
       iconAnchor: [13, 13]
     });
 
+    const unitData = Object.assign({}, payload, {
+      unitName: cleanUnitName,
+      mandal: mandal,
+      officer: officerName,
+      phone: phone,
+      category: cat,
+      categoryKey: assignedCatKey,
+      id: unitKey,
+      unitId: unitKey
+    });
+
     if (sdpoSubordinateMarkers[unitKey]) {
       const existing = sdpoSubordinateMarkers[unitKey];
       existing.marker.setLatLng([lat, lng]);
       existing.marker.setPopupContent(popupHtml);
       existing.marker.setIcon(customIcon);
       existing.lastUpdated = Date.now();
-      existing.data = payload;
+      existing.data = unitData;
       existing.catKey = assignedCatKey;
       if (!shouldShowSdpoPartyUnit(assignedCatKey)) {
         if (officerMap.hasLayer(existing.marker)) {
@@ -2105,7 +2116,7 @@
       sdpoSubordinateMarkers[unitKey] = {
         marker: marker,
         lastUpdated: Date.now(),
-        data: payload,
+        data: unitData,
         catKey: assignedCatKey
       };
       if (autoUpdateUI) {

@@ -2072,12 +2072,12 @@ window.ROUTE_MOBILES_DATA = [
     "categoryKey": "SSF",
     "mandal": "Amadalavalasa",
     "route": "SSF-2",
-    "unitName": "SSF-2 (Thotada)",
-    "hq": "Thotada",
+    "unitName": "SSF-2 (Thotavada)",
+    "hq": "Thotavada",
     "officer": "CI, Cyber Cell, T Srinu, 6309990947",
     "phone": "6309990947",
     "supporting": "APSP PC 4,9949688715, APSP PC 5,9441968717, SPF PC 4690,9494918153",
-    "pollingStations": "GP: Thotada, HQ: Thotada"
+    "pollingStations": "GP: Thotavada, HQ: Thotavada"
   },
   {
     "id": "SSF_G.Sigadam_1_3",

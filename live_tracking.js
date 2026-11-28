@@ -178,7 +178,7 @@ function formatOfficerRankAndPs(rawOfficer, mandal, unitName, route, phone, id) 
     if (cleanPhone === '6309990824' || cleanId === 'SSF_Srikakulam_Town_4') return 'CI, SKL II Town PS';
     if (cleanPhone === '6309990836' || cleanId === 'SSF_Srikakulam_Town_6') return 'WCI, Women PS';
     if (cleanPhone === '6309990835' || cleanId === 'SSF_Kanchili_1') return 'CI, CCS Srikakulam';
-    if (cleanPhone === '6309990947' || cleanId === 'SSF_Kanchili_2') return 'CI, Cyber Cell';
+    if (cleanPhone === '6309990947' || cleanId === 'SSF_Amadalavalasa_2_2' || cleanId === 'SSF_Amadalavalasa_2') return 'CI, Cyber Cell';
     if (cleanPhone === '6309990833' || cleanId === 'SSF_Mandasa_2') return 'CI, DCRB Srikakulam';
     if (cleanPhone === '6309990809' || cleanId === 'SSF_Ichapuram_2') return 'CI, Traffic PS';
 
@@ -620,6 +620,9 @@ function updateLivePartyUnitOnMap(key, data) {
         unit.lastUpdated = lastUpdated;
         if (officer) unit.officer = officer;
         if (phone) unit.phone = phone;
+        if (unitName) unit.unitName = unitName;
+        if (mandal) unit.mandal = mandal;
+        if (meta) unit.meta = meta;
 
         // Position update
         unit.marker.setLatLng([lat, lng]);
@@ -2381,11 +2384,11 @@ function renderOnlineUnitItemHtml(u) {
     const now = Date.now();
     const timeDiff = Math.max(0, Math.round((now - (u.lastUpdated || now)) / 1000));
     const timeAgoText = timeDiff < 60 ? (timeDiff + 's ago') : (Math.round(timeDiff / 60) + 'm ago');
-    const officerName = u.officer || meta.officer || 'Officer';
-    const phoneDisplay = u.phone || meta.phone || '';
+    const officerName = meta.officer || u.officer || 'Officer';
+    const phoneDisplay = meta.phone || u.phone || '';
     const speedText = u.speedKmh ? (u.speedKmh + ' km/h') : (u.isMoving ? 'Moving' : 'Stationary');
-    const unitTitle = u.unitName || meta.unitName || u.key;
-    const mandal = u.mandal || meta.mandal || '';
+    const unitTitle = meta.unitName || u.unitName || u.key;
+    const mandal = meta.mandal || u.mandal || '';
 
     return `
         <div onclick="selectOnlineOfficerSearchResult('${escapeHtml(u.key)}')" class="p-2.5 hover:bg-emerald-50/80 cursor-pointer transition flex items-center justify-between gap-2 group">
