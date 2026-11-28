@@ -8,10 +8,16 @@ wb = openpyxl.load_workbook(excel_path, data_only=True)
 def clean(v):
     return str(v).strip() if v is not None else ""
 
+def fix_officer_text(text):
+    if not text:
+        return ""
+    return str(text).replace("639990882", "6309990882").replace("63099990827", "6309990827").replace("6309999082", "6309990827").replace("9550369949", "9550363349").replace("\n", ", ")
+
 def extract_phone(text):
     if not text:
         return ""
-    m = re.findall(r'[6-9]\d{9}', str(text))
+    text_str = str(text).replace("639990882", "6309990882").replace("63099990827", "6309990827").replace("6309999082", "6309990827").replace("9550369949", "9550363349")
+    m = re.findall(r'[6-9]\d{9}', text_str)
     if m:
         return m[0]
     return ""
@@ -44,7 +50,7 @@ for r in range(2, 130):
         "route": route_num,
         "unitName": f"{route_num} ({hq})",
         "hq": hq,
-        "officer": incharge.replace("\n", ", "),
+        "officer": fix_officer_text(incharge),
         "phone": phone,
         "supporting": supp.replace("\n", ", "),
         "pollingStations": f"Head Quarter: {hq}"
@@ -78,7 +84,7 @@ for r in range(4, 34):
         "route": f"SF-{sf_no}",
         "unitName": f"SF-{sf_no} ({gp})",
         "hq": hq,
-        "officer": officer.replace("\n", ", "),
+        "officer": fix_officer_text(officer),
         "phone": phone,
         "supporting": supp.replace("\n", ", "),
         "pollingStations": f"GP: {gp}, HQ: {hq}"
@@ -112,7 +118,7 @@ for r in range(4, 30):
         "route": f"SSF-{ssf_no}",
         "unitName": f"SSF-{ssf_no} ({gp})",
         "hq": hq,
-        "officer": officer.replace("\n", ", "),
+        "officer": fix_officer_text(officer),
         "phone": phone,
         "supporting": supp.replace("\n", ", "),
         "pollingStations": f"GP: {gp}, HQ: {hq}"
@@ -144,7 +150,7 @@ for r in range(3, 8):
         "route": name,
         "unitName": f"{name} ({loc})",
         "hq": loc,
-        "officer": officer.replace("\n", ", "),
+        "officer": fix_officer_text(officer),
         "phone": phone,
         "supporting": officer.replace("\n", ", "),
         "pollingStations": loc
@@ -177,7 +183,7 @@ for r in range(2, 4):
         "route": f"Addl. SP Reserve - {sno}",
         "unitName": f"Addl. SP Reserve - {clean_area}",
         "hq": clean_area,
-        "officer": officer.replace("\n", ", "),
+        "officer": fix_officer_text(officer),
         "phone": phone,
         "supporting": remarks or officer.replace("\n", ", "),
         "pollingStations": clean_area
@@ -209,7 +215,7 @@ for r in range(3, ws_statck.max_row + 1):
         "route": f"Static-{statck_count}",
         "unitName": f"Static-{statck_count} ({psl})",
         "hq": gp,
-        "officer": officer.replace("\n", ", "),
+        "officer": fix_officer_text(officer),
         "phone": phone,
         "supporting": officer.replace("\n", ", "),
         "pollingStations": f"PSL: {psl}, PS: {ps}, GP: {gp}"
