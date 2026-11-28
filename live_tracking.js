@@ -158,6 +158,7 @@ function formatOfficerRankAndPs(rawOfficer, mandal, unitName, route, phone, id) 
     if (cleanPhone === '6309990939' || cleanId === 'HQ_Reserve_3') return 'CI, Task Force';
 
     // 3. Circle Inspectors (M & GP 2511-14 dataset)
+    if (cleanPhone === '9392914712' || cleanId === 'SSF_L.N.Peta_1_19') return 'CI, Marine';
     if (cleanPhone === '7013269612' || cleanId === 'SSF_Amadalavalasa_3') return 'CI, VR Srikakulam';
     if (cleanPhone === '6309990831' || cleanId === 'SSF_Amadalavalasa_SBX') return 'CI, SBX';
     if (cleanPhone === '9948597720') return 'CI, VR Srikakulam';
@@ -199,9 +200,20 @@ function formatOfficerRankAndPs(rawOfficer, mandal, unitName, route, phone, id) 
         if (match && match.officer) officerStr = match.officer;
     }
 
+    if (!cleanPhone && officerStr) {
+        const matchPh = String(officerStr).match(/\b\d{10}\b/);
+        if (matchPh) {
+            if (matchPh[0] === '9392663604') return 'CI, Control Room';
+            if (matchPh[0] === '9392914712') return 'CI, Marine';
+        }
+    }
+
     if (officerStr) {
         // Normalize slash or dash attached to rank e.g. "SI/Hiramandalam" -> "SI, Hiramandalam"
-        const normalizedOfficer = officerStr.replace(/\b(SDPO|Addl\.?\s*SP|DSP|CI|Inspector|IOP|WCI|SI|WSI|Sub Inspector|ASI|WASI|HC|WHC|PC|WPC)\s*[\/–-]\s*/gi, '$1, ');
+        // Also separate ranks immediately followed by special wings: "CI Marine" -> "CI, Marine"
+        const normalizedOfficer = officerStr
+            .replace(/\b(SDPO|Addl\.?\s*SP|DSP|CI|Inspector|IOP|WCI|SI|WSI|Sub Inspector|ASI|WASI|HC|WHC|PC|WPC)\s*[\/–-]\s*/gi, '$1, ')
+            .replace(/\b(CI|SI|Inspector)\s+(Marine|Control Room|Task Force|Cyber Cell|Traffic|DCRB|DAR|VR|PCR|SB|SBX|CCS)\b/gi, '$1, $2');
 
         const rawParts = normalizedOfficer.replace(/[\r\n]+/g, ' ').split(/[,;-]/).map(function(p) { return p.trim(); }).filter(function(p) {
             return p && !/^\d{10}$/.test(p) && !/^\+?91/.test(p) && !/^\d{5,}$/.test(p);
@@ -242,7 +254,7 @@ function formatOfficerRankAndPs(rawOfficer, mandal, unitName, route, phone, id) 
                 if (/^Hiramandalam$/i.test(psName.trim())) {
                     return rankName + '-Hiramandalam';
                 }
-                if (!/(PS|Rural|Town|Traffic|CID|DCRB|DAR|VR|PCR|SB|UPS|Cell)$/i.test(psName)) {
+                if (!/(PS|Rural|Town|Traffic|CID|DCRB|DAR|VR|PCR|SB|UPS|Cell|Marine|Room|Force)$/i.test(psName)) {
                     psName = psName + ' PS';
                 }
             }
