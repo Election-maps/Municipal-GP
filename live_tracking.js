@@ -157,7 +157,15 @@ function formatOfficerRankAndPs(rawOfficer, mandal, unitName, route, phone, id) 
     if (cleanPhone === '6309990838' || cleanId === 'HQ_Reserve_2') return 'RI Admin, DAR Srikakulam';
     if (cleanPhone === '6309990939' || cleanId === 'HQ_Reserve_3') return 'CI, Task Force';
 
-    // 3. Circle Inspectors (M & GP 2511-14 dataset)
+    // 3. Circle Inspectors & Specific Officers (Phase 2 official dataset)
+    if (cleanPhone === '6309990945' || cleanId === 'SF_Sarubujjili_2_26') return 'SI, Tekkali';
+    if (cleanPhone === '6309990843' || cleanId === 'SF_Meliaputti_2_14') return 'SI, SKL II Town PS';
+    if (cleanPhone === '7036383969' || cleanId === 'SF_L.N_Peta_1_23') return 'SI, Traffic PS';
+    if (cleanPhone === '9491391739' || cleanId === 'SSF_G.Sigadam_2_4') return 'CI, VR Srikakulam';
+    if (cleanPhone === '9440740864' || cleanId === 'SSF_Ranasthalam_2_16') return 'CI, VR Srikakulam';
+    if (cleanPhone === '6309990866' || cleanId === 'Static_14') return 'SI, Kanchili PS';
+    if (cleanPhone === '8978079866' || cleanId === 'Static_21') return 'SI, Traffic PS';
+    if (cleanPhone === '9441750122' || cleanId === 'RM_Laveru_Route-10_78') return 'SI, DCRB';
     if (cleanPhone === '9392914712' || cleanId === 'SSF_L.N.Peta_1_19') return 'CI, Marine';
     if (cleanPhone === '7013269612' || cleanId === 'SSF_Amadalavalasa_3') return 'CI, VR Srikakulam';
     if (cleanPhone === '6309990831' || cleanId === 'SSF_Amadalavalasa_SBX') return 'CI, SBX';
@@ -179,7 +187,7 @@ function formatOfficerRankAndPs(rawOfficer, mandal, unitName, route, phone, id) 
     if (cleanPhone === '6309990836' || cleanId === 'SSF_Srikakulam_Town_6') return 'WCI, Women PS';
     if (cleanPhone === '6309990835' || cleanId === 'SSF_Kanchili_1') return 'CI, CCS Srikakulam';
     if (cleanPhone === '6309990947' || cleanId === 'SSF_Amadalavalasa_2_2' || cleanId === 'SSF_Amadalavalasa_2') return 'CI, Cyber Cell';
-    if (cleanPhone === '6309990833' || cleanId === 'SSF_Mandasa_2') return 'CI, DCRB Srikakulam';
+    if (cleanPhone === '6309990833' || cleanId === 'SSF_Mandasa_2' || cleanId === 'SSF_Laveru_1_11') return 'CI, DCRB Srikakulam';
     if (cleanPhone === '6309990809' || cleanId === 'SSF_Ichapuram_2') return 'CI, Traffic PS';
 
     // Route Mobile Specific Overrides
@@ -205,21 +213,22 @@ function formatOfficerRankAndPs(rawOfficer, mandal, unitName, route, phone, id) 
         if (matchPh) {
             if (matchPh[0] === '9392663604') return 'CI, Control Room';
             if (matchPh[0] === '9392914712') return 'CI, Marine';
+            if (matchPh[0] === '6309990945') return 'SI, Tekkali';
         }
     }
 
     if (officerStr) {
         // Normalize slash or dash attached to rank e.g. "SI/Hiramandalam" -> "SI, Hiramandalam"
-        // Also separate ranks immediately followed by special wings: "CI Marine" -> "CI, Marine"
+        // Also separate ranks immediately followed by special wings: "CI Marine" -> "CI, Marine", "SI TKL UPS" -> "SI, TKL UPS"
         const normalizedOfficer = officerStr
-            .replace(/\b(SDPO|Addl\.?\s*SP|DSP|CI|Inspector|IOP|WCI|SI|WSI|Sub Inspector|ASI|WASI|HC|WHC|PC|WPC)\s*[\/–-]\s*/gi, '$1, ')
-            .replace(/\b(CI|SI|Inspector)\s+(Marine|Control Room|Task Force|Cyber Cell|Traffic|DCRB|DAR|VR|PCR|SB|SBX|CCS)\b/gi, '$1, $2');
+            .replace(/\b(SDPO|Addl\.?\s*SP|DSP|CI|Inspector|IOP|WCI|SI|WSI|Sub Inspector|ARSI|ASI|WASI|HC|WHC|PC|WPC)\s*[\/–-]\s*/gi, '$1, ')
+            .replace(/\b(SDPO|Addl\.?\s*SP|DSP|CI|Inspector|IOP|WCI|SI|WSI|Sub Inspector|ARSI|ASI|WASI|HC|WHC|PC|WPC)\s+(TKL|Tekkali|SKLM|Srikakulam|Marine|Control Room|Task Force|Cyber Cell|Traffic|DCRB|DAR|VR|PCR|SB|SBX|CCS|UPS|Town|Rural|CID|Women PS)\b/gi, '$1, $2');
 
         const rawParts = normalizedOfficer.replace(/[\r\n]+/g, ' ').split(/[,;-]/).map(function(p) { return p.trim(); }).filter(function(p) {
             return p && !/^\d{10}$/.test(p) && !/^\+?91/.test(p) && !/^\d{5,}$/.test(p);
         });
 
-        const rankOrder = ['SDPO', 'Addl SP', 'DSP', 'CI', 'Inspector', 'IOP', 'WCI', 'SI', 'WSI', 'Sub Inspector', 'ASI', 'WASI', 'HC', 'WHC', 'PC', 'WPC'];
+        const rankOrder = ['SDPO', 'Addl SP', 'DSP', 'CI', 'Inspector', 'IOP', 'WCI', 'SI', 'WSI', 'Sub Inspector', 'ARSI', 'ASI', 'WASI', 'HC', 'WHC', 'PC', 'WPC'];
         let rankIdx = -1;
         let rankName = '';
 
@@ -241,20 +250,47 @@ function formatOfficerRankAndPs(rawOfficer, mandal, unitName, route, phone, id) 
 
         if (rankIdx !== -1) {
             let psName = '';
+            const nameRegex = /(\b[A-Z]\.|\b(Rao|Naidu|Kumar|Reddy|Prasad|Murthy|Murty|Swamy|Swami|Kalyan|Demullu|Sekhar|Chandrasekhar|Venkateswarlu|Appalanaidu|Govindarao|Anand|Asirinaidu|Simhachalam|Santhosh|Ganesh|Srinivas|Srinivasarao|Sanyasi|Giridhar|Saradi|Kantha|Sankara|Chandra\s*Kala|Pari\s*Naidu)\b)/i;
+            const knownWings = {
+                'TKL': 'Tekkali', 'TKL UPS': 'Tekkali', 'SKLM': 'Srikakulam',
+                'SKLM I TOWN': 'SKL I Town PS', 'SKLM II TOWN': 'SKL II Town PS',
+                'CMS-SKLM': 'CMS-SKLM', 'CMS': 'CMS-SKLM',
+                'VR': 'VR Srikakulam', 'VR SRIKAKULAM': 'VR Srikakulam',
+                'DCRB': 'DCRB', 'DAR': 'DAR Srikakulam',
+                'TRAFFIC': 'Traffic PS', 'TRAFFIC PS': 'Traffic PS', 'MARINE': 'Marine'
+            };
+
             for (let j = rankIdx + 1; j < rawParts.length; j++) {
                 const cand = rawParts[j].trim();
-                if (cand && !/^\d+$/.test(cand) && !/^(SPF|HG)$/i.test(cand)) {
-                    psName = cand;
-                    break;
+                if (!cand || /^\d+$/.test(cand) || /^(SPF|HG|APSP)$/i.test(cand)) continue;
+                const cUp = cand.toUpperCase();
+                if (knownWings[cUp]) { psName = knownWings[cUp]; break; }
+                if (nameRegex.test(cand) && !/(PS|Rural|Town|Traffic|DCRB|DAR|VR|PCR|SB|UPS|Marine|Tekkali)/i.test(cand)) continue;
+                psName = cand;
+                break;
+            }
+
+            if (!psName) {
+                for (let j = 0; j < rankIdx; j++) {
+                    const cand = rawParts[j].trim();
+                    const cUp = cand.toUpperCase();
+                    if (knownWings[cUp]) { psName = knownWings[cUp]; break; }
+                    if (/(PS|Rural|Town|Traffic|DCRB|DAR|VR|PCR|SB|UPS|Marine|Tekkali)/i.test(cand)) {
+                        psName = cand;
+                        break;
+                    }
                 }
             }
+
             if (!psName) {
                 psName = defaultPs;
             } else {
-                if (/^Hiramandalam$/i.test(psName.trim())) {
+                const pUp = psName.toUpperCase();
+                if (knownWings[pUp]) {
+                    psName = knownWings[pUp];
+                } else if (/^Hiramandalam$/i.test(psName.trim())) {
                     return rankName + '-Hiramandalam';
-                }
-                if (!/(PS|Rural|Town|Traffic|CID|DCRB|DAR|VR|PCR|SB|UPS|Cell|Marine|Room|Force)$/i.test(psName)) {
+                } else if (!/(PS|Rural|Town|Traffic|CID|DCRB|DAR|VR|PCR|SB|UPS|Cell|Marine|Room|Force|Tekkali|CMS-SKLM)$/i.test(psName)) {
                     psName = psName + ' PS';
                 }
             }
