@@ -2072,12 +2072,12 @@
     "categoryKey": "SSF",
     "mandal": "Amadalavalasa",
     "route": "SSF-2",
-    "unitName": "SSF-2 (Thotavada)",
-    "hq": "Thotavada",
+    "unitName": "SSF-2 (Thotada)",
+    "hq": "Thotada",
     "officer": "CI, Cyber Cell, T Srinu, 6309990947",
     "phone": "6309990947",
     "supporting": "APSP PC 4,9949688715, APSP PC 5,9441968717, SPF PC 4690,9494918153",
-    "pollingStations": "GP: Thotavada, HQ: Thotavada"
+    "pollingStations": "GP: Thotada, HQ: Thotada"
   },
   {
     "id": "SSF_G.Sigadam_1_3",
@@ -2685,9 +2685,9 @@
     "route": "Static-16",
     "unitName": "Static-16 (RANASTHALAM)",
     "hq": "RANASTHALAM",
-    "officer": "WSI, K MAHALAKSHM",
-    "phone": "",
-    "supporting": "WSI, K MAHALAKSHM",
+    "officer": "WSI, K MAHALAKSHM, 8074843430",
+    "phone": "8074843430",
+    "supporting": "WSI, K MAHALAKSHM, 8074843430",
     "pollingStations": "PSL: RANASTHALAM, PS: Ranstalam, GP: RANASTHALAM"
   },
   {
@@ -2776,9 +2776,9 @@
     "route": "Static-23",
     "unitName": "Static-23 (M.P UP School, Kotha Kota)",
     "hq": "Kotha Kota",
-    "officer": "SI, Someta, B. Mohini, 6309990860",
-    "phone": "6309990860",
-    "supporting": "SI, Someta, B. Mohini, 6309990860",
+    "officer": "SI, Someta, B. Mohini, 6309990864",
+    "phone": "6309990864",
+    "supporting": "SI, Someta, B. Mohini, 6309990864",
     "pollingStations": "PSL: M.P UP School, Kotha Kota, PS: Sarubujjili, GP: Kotha Kota"
   },
   {
@@ -2832,5 +2832,18 @@
     "phone": "8978681492",
     "supporting": "RI, Vijay kumar, 8978681492",
     "pollingStations": "PSL: Z.P School, PS: Amadalavalasa, GP: V.R Gudem"
+  },
+  {
+    "id": "Static_28",
+    "category": "Static Parties",
+    "categoryKey": "STATIC",
+    "mandal": "Burja",
+    "route": "Static-28",
+    "unitName": "Static-28 (Neelamdevi Peta)",
+    "hq": "Neelamdevi Peta",
+    "officer": "SI, Bhavanapasu CSPS, Ch. Chittibabu, 9440639158",
+    "phone": "9440639158",
+    "supporting": "SI, Bhavanapasu CSPS, Ch. Chittibabu, 9440639158",
+    "pollingStations": "PSL: Neelamdevi Peta, PS: Burja, GP: Neelamdevi Peta"
   }
 ]

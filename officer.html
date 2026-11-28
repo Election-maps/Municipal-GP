@@ -21,7 +21,7 @@
   <!-- MQTT.js library -->
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <!-- Pre-loaded Forces Data (Routes, SF, SSF, QRTs, Reserve Parties) -->
-  <script src="route_mobiles_data.js?v=20261128_p2_v12"></script>
+  <script src="route_mobiles_data.js?v=20261128_p2_v13"></script>
   <!-- Pre-loaded Srikakulam Mandals GeoJSON Boundaries -->
   <script src="srikakulam_mandals.js?v=20261119_v3"></script>
 
@@ -918,7 +918,7 @@
         <input type="checkbox" id="sdpo-check-reserve" value="RESERVE" checked onchange="onSdpoCategoryCheckChange('RESERVE', this.checked)" style="cursor: pointer; accent-color: #10b981;"> <span id="sdpo-lbl-reserve">🏛️ Reserve (2)</span>
       </label>
       <label style="background: rgba(30, 41, 59, 0.9); border: 1px solid rgba(6, 182, 212, 0.5); border-radius: 5px; padding: 2px 6px; color: #67e8f9; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; user-select: none;">
-        <input type="checkbox" id="sdpo-check-static" value="STATIC" checked onchange="onSdpoCategoryCheckChange('STATIC', this.checked)" style="cursor: pointer; accent-color: #06b6d4;"> <span id="sdpo-lbl-static">🏢 Static (27)</span>
+        <input type="checkbox" id="sdpo-check-static" value="STATIC" checked onchange="onSdpoCategoryCheckChange('STATIC', this.checked)" style="cursor: pointer; accent-color: #06b6d4;"> <span id="sdpo-lbl-static">🏢 Static (28)</span>
       </label>
     </div>
 
@@ -1713,7 +1713,7 @@
     if (btnCount) btnCount.innerText = count;
 
     // Update dynamic live badges on filter bar
-    const totalCats = { 'RM': 128, 'SF': 30, 'SSF': 26, 'QRT': 5, 'RESERVE': 2, 'STATIC': 27 };
+    const totalCats = { 'RM': 128, 'SF': 30, 'SSF': 26, 'QRT': 5, 'RESERVE': 2, 'STATIC': 28 };
     const sourceData = (typeof allUnitsData !== 'undefined' && Array.isArray(allUnitsData) && allUnitsData.length > 0) ? allUnitsData : window.ROUTE_MOBILES_DATA;
     if (Array.isArray(sourceData)) {
       const counts = { 'RM': 0, 'SF': 0, 'SSF': 0, 'QRT': 0, 'RESERVE': 0, 'STATIC': 0 };
@@ -1815,6 +1815,9 @@
 
     // 3. Circle Inspectors & Specific Officers (Phase 2 official dataset)
     if (cleanPhone === '6309990945' || cleanId === 'SF_Sarubujjili_2_26') return 'SI, Tekkali';
+    if (cleanPhone === '8074843430' || cleanId === 'Static_16') return 'WSI, Ranasthalam PS';
+    if (cleanPhone === '6309990864' || cleanId === 'Static_23') return 'SI, Sompeta PS';
+    if (cleanPhone === '9440639158' || cleanId === 'Static_28') return 'SI, Bhavanapadu CSPS';
     if (cleanPhone === '6309990843' || cleanId === 'SF_Meliaputti_2_14') return 'SI, SKL II Town PS';
     if (cleanPhone === '7036383969' || cleanId === 'SF_L.N_Peta_1_23') return 'SI, Traffic PS';
     if (cleanPhone === '9491391739' || cleanId === 'SSF_G.Sigadam_2_4') return 'CI, VR Srikakulam';
@@ -1866,6 +1869,10 @@
       if (matchPh) {
         if (matchPh[0] === '9392663604') return 'CI, Control Room';
         if (matchPh[0] === '9392914712') return 'CI, Marine';
+        if (matchPh[0] === '6309990945') return 'SI, Tekkali';
+        if (matchPh[0] === '8074843430') return 'WSI, Ranasthalam PS';
+        if (matchPh[0] === '6309990864') return 'SI, Sompeta PS';
+        if (matchPh[0] === '9440639158') return 'SI, Bhavanapadu CSPS';
       }
     }
 

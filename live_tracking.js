@@ -159,6 +159,9 @@ function formatOfficerRankAndPs(rawOfficer, mandal, unitName, route, phone, id) 
 
     // 3. Circle Inspectors & Specific Officers (Phase 2 official dataset)
     if (cleanPhone === '6309990945' || cleanId === 'SF_Sarubujjili_2_26') return 'SI, Tekkali';
+    if (cleanPhone === '8074843430' || cleanId === 'Static_16') return 'WSI, Ranasthalam PS';
+    if (cleanPhone === '6309990864' || cleanId === 'Static_23') return 'SI, Sompeta PS';
+    if (cleanPhone === '9440639158' || cleanId === 'Static_28') return 'SI, Bhavanapadu CSPS';
     if (cleanPhone === '6309990843' || cleanId === 'SF_Meliaputti_2_14') return 'SI, SKL II Town PS';
     if (cleanPhone === '7036383969' || cleanId === 'SF_L.N_Peta_1_23') return 'SI, Traffic PS';
     if (cleanPhone === '9491391739' || cleanId === 'SSF_G.Sigadam_2_4') return 'CI, VR Srikakulam';
@@ -214,6 +217,9 @@ function formatOfficerRankAndPs(rawOfficer, mandal, unitName, route, phone, id) 
             if (matchPh[0] === '9392663604') return 'CI, Control Room';
             if (matchPh[0] === '9392914712') return 'CI, Marine';
             if (matchPh[0] === '6309990945') return 'SI, Tekkali';
+            if (matchPh[0] === '8074843430') return 'WSI, Ranasthalam PS';
+            if (matchPh[0] === '6309990864') return 'SI, Sompeta PS';
+            if (matchPh[0] === '9440639158') return 'SI, Bhavanapadu CSPS';
         }
     }
 
