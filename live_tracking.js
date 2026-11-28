@@ -153,7 +153,7 @@ function formatOfficerRankAndPs(rawOfficer, mandal, unitName, route, phone, id) 
     // 2. Addl. SP & HQ Reserves (Strictly as per Excel: Addl. SP Reserve + HQ-Reserve Parties)
     if (cleanPhone === '6309990801' || cleanId === 'Addl_SP_Reserve_1') return 'Addl. SP (Admin), Srikakulam';
     if (cleanPhone === '8008203236' || cleanId === 'Addl_SP_Reserve_2') return 'Addl. SP (V&E), Srikakulam';
-    if (cleanPhone === '9392663604' || cleanId === 'HQ_Reserve_1') return 'CI, Control Room';
+    if (cleanPhone === '9392663604' || cleanId === 'SSF_Meliaputti_2_22' || cleanId === 'HQ_Reserve_1') return 'CI, Control Room';
     if (cleanPhone === '6309990838' || cleanId === 'HQ_Reserve_2') return 'RI Admin, DAR Srikakulam';
     if (cleanPhone === '6309990939' || cleanId === 'HQ_Reserve_3') return 'CI, Task Force';
 

@@ -21,7 +21,7 @@
   <!-- MQTT.js library -->
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <!-- Pre-loaded Forces Data (Routes, SF, SSF, QRTs, Reserve Parties) -->
-  <script src="route_mobiles_data.js?v=20261128_p2_v8"></script>
+  <script src="route_mobiles_data.js?v=20261128_p2_v9"></script>
   <!-- Pre-loaded Srikakulam Mandals GeoJSON Boundaries -->
   <script src="srikakulam_mandals.js?v=20261119_v3"></script>
 
@@ -1807,8 +1807,11 @@
     if (cleanPhone === '7036228899') return 'DSP, CID VSP';
 
     // 2. Addl. SP & Reserves (Strictly as per Excel: Addl. SP Reserve 1 & 2)
-    if (cleanPhone === '6309990801' || cleanId === 'Addl_SP_Reserve_1' || cleanId.includes('Reserve_1')) return 'Addl. SP (Admin), Srikakulam';
-    if (cleanPhone === '8008203236' || cleanId === 'Addl_SP_Reserve_2' || cleanId.includes('Reserve_2')) return 'Addl. SP (V&E), Srikakulam';
+    if (cleanPhone === '6309990801' || cleanId === 'Addl_SP_Reserve_1') return 'Addl. SP (Admin), Srikakulam';
+    if (cleanPhone === '8008203236' || cleanId === 'Addl_SP_Reserve_2') return 'Addl. SP (V&E), Srikakulam';
+    if (cleanPhone === '9392663604' || cleanId === 'SSF_Meliaputti_2_22' || cleanId === 'HQ_Reserve_1') return 'CI, Control Room';
+    if (cleanPhone === '6309990838' || cleanId === 'HQ_Reserve_2') return 'RI Admin, DAR Srikakulam';
+    if (cleanPhone === '6309990939' || cleanId === 'HQ_Reserve_3') return 'CI, Task Force';
 
     // 3. Circle Inspectors & Specific Officers (Phase 2 official dataset)
     if (cleanPhone === '7013269612' || cleanId === 'SSF_Amadalavalasa_3') return 'CI, VR Srikakulam';
@@ -1847,6 +1850,11 @@
         (cleanId && (u.id === cleanId || u.unitId === cleanId)) || (cleanPhone && normalizePhone(u.phone) === cleanPhone)
       );
       if (match && match.officer) officerStr = match.officer;
+    }
+
+    if (!cleanPhone && officerStr) {
+      const matchPh = String(officerStr).match(/\b\d{10}\b/);
+      if (matchPh && matchPh[0] === '9392663604') return 'CI, Control Room';
     }
 
     if (officerStr) {
@@ -2464,24 +2472,34 @@
     return formatOfficerRankAndPs(officerStr, mandal, unitName, route, phone, id);
   }
 
-  function updateMyMarkerOnMap(lat, lng, accuracy, labelText, bearing, isMoving, kmh, rawOfficer, mandal = '') {
-    let cleanLabelText = (labelText || 'మీరు ఇక్కడ ఉన్నారు').replace(/^(SSF|SF|RM|QRT)\s*:\s*\1\b/i, '$1');
+  function updateMyMarkerOnMap(lat, lng, accuracy, labelText, bearing, isMoving, kmh, rawOfficer, mandal = '', unitName = '', route = '', phone = '', id = '') {
+    let cleanLabelText = (labelText || unitName || (currentSelectedUnit ? currentSelectedUnit.unitName : '') || 'మీరు ఇక్కడ ఉన్నారు').replace(/^(SSF|SF|RM|QRT)\s*:\s*\1\b/i, '$1');
     cleanLabelText = cleanLabelText.replace(/^(SSF|SF|RM|QRT)\s*:\s*(\1-)/i, '$2');
+    const uPhone = phone || (currentSelectedUnit ? currentSelectedUnit.phone : '') || (currentLoggedInOfficer ? currentLoggedInOfficer.phone : '');
+    const uId = id || (currentSelectedUnit ? currentSelectedUnit.id : '');
+    const uUnitName = unitName || (currentSelectedUnit ? currentSelectedUnit.unitName : '');
+    const uRoute = route || (currentSelectedUnit ? currentSelectedUnit.route : '');
+    const uMandal = mandal || (currentSelectedUnit ? currentSelectedUnit.mandal : '');
+    const offDisp = formatOfficerRankAndPs(rawOfficer || (currentSelectedUnit ? currentSelectedUnit.officer : ''), uMandal, uUnitName, uRoute, uPhone, uId);
+
+    const speedBadge = kmh >= 2 
+      ? `<span class="speed-pill" style="font-size: 8.5px; padding: 1px 3px;">${kmh}k</span>` 
+      : `<span style="color:#94a3b8; font-size:8px;">(Stopped)</span>`;
+
     if (!myMarker) {
       curOfficerLat = lat;
       curOfficerLng = lng;
-      const offDisp = formatOfficerInchargeDisplay(rawOfficer, mandal, '', cleanLabelText);
       const icon = L.divIcon({
         className: 'my-location-marker',
         html: `
           <div style="position:relative; text-align:center;">
-            <div style="background:#0b1a2e; color:#fff; font-weight:bold; font-size:10px; padding:3px 8px; border-radius:8px; border:1px solid #10b981; white-space:nowrap; position:absolute; bottom:38px; left:50%; transform:translateX(-50%); box-shadow:0 3px 8px rgba(0,0,0,0.6); display:flex; flex-direction:column; align-items:center; gap:1px;">
-              <div style="display:flex; align-items:center; gap:4px;">
+            <div class="my-marker-label-box" style="background:#0b1a2e; color:#fff; font-weight:bold; font-size:9.5px; padding:3px 8px; border-radius:8px; border:1px solid #10b981; white-space:nowrap; position:absolute; bottom:38px; left:50%; transform:translateX(-50%); box-shadow:0 3px 8px rgba(0,0,0,0.6); display:flex; flex-direction:column; align-items:center; gap:2px;">
+              <div class="marker-title-row" style="display:flex; align-items:center; gap:4px;">
                 <span style="color:#10b981;">●</span>
-                <span>${cleanLabelText}</span>
-                ${kmh > 0 ? `<span style="background:rgba(56,189,248,0.25); color:#38bdf8; padding:1px 5px; border-radius:10px; font-size:9px;">${kmh} km/h</span>` : `<span style="color:#94a3b8; font-size:9px; font-weight:normal;">(Stopped)</span>`}
+                <span class="my-marker-title">${cleanLabelText}</span>
+                <span class="my-marker-speed">${speedBadge}</span>
               </div>
-              ${offDisp ? `<div style="font-size:9.5px; color:#fde047; font-weight:600; border-top:1px solid rgba(255,255,255,0.15); padding-top:1px;"><i class="fa-solid fa-user-shield"></i> ${offDisp}</div>` : ''}
+              ${offDisp ? `<div class="officer-incharge-badge" style="font-size:9.5px; color:#fde047; font-weight:600; border-top:1px solid rgba(255,255,255,0.15); padding-top:2px; display:flex; align-items:center; gap:4px;"><i class="fa-solid fa-user-shield text-[9px] text-yellow-300"></i><span>${offDisp}</span></div>` : ''}
             </div>
             <div class="officer-pointer-wrapper" style="transform: rotate(${Math.round(bearing || 0)}deg); transition: transform 0.3s ease;">
               <svg width="38" height="38" viewBox="0 0 38 38" fill="none" style="filter: drop-shadow(0 3px 6px rgba(0,0,0,0.6));">
@@ -2508,11 +2526,30 @@
     } else {
       myCircle.setRadius(accuracy || 15);
 
-      // Rotate pointer
+      // Rotate pointer & dynamically update label content
       const el = myMarker.getElement();
       if (el) {
         const ptr = el.querySelector('.officer-pointer-wrapper');
         if (ptr && bearing) ptr.style.transform = `rotate(${Math.round(bearing)}deg)`;
+        const titleEl = el.querySelector('.my-marker-title');
+        if (titleEl) titleEl.innerText = cleanLabelText;
+        const speedEl = el.querySelector('.my-marker-speed');
+        if (speedEl) speedEl.innerHTML = speedBadge;
+        const offBadge = el.querySelector('.officer-incharge-badge');
+        if (offDisp) {
+          if (offBadge) {
+            offBadge.innerHTML = `<i class="fa-solid fa-user-shield text-[9px] text-yellow-300"></i><span>${offDisp}</span>`;
+          } else {
+            const box = el.querySelector('.my-marker-label-box');
+            if (box) {
+              const div = document.createElement('div');
+              div.className = 'officer-incharge-badge';
+              div.style.cssText = 'font-size:9.5px; color:#fde047; font-weight:600; border-top:1px solid rgba(255,255,255,0.15); padding-top:2px; display:flex; align-items:center; gap:4px;';
+              div.innerHTML = `<i class="fa-solid fa-user-shield text-[9px] text-yellow-300"></i><span>${offDisp}</span>`;
+              box.appendChild(div);
+            }
+          }
+        }
       }
 
       // 60 FPS Native Smooth Marker Interpolator
@@ -2733,7 +2770,8 @@
     mqttClient.publish(generalTopic, JSON.stringify(payload), { qos: 0 });
 
     const kmh = (speed || 0) > 0 ? Math.round(speed * 3.6) : 0;
-    updateMyMarkerOnMap(lat, lng, accuracy, `${currentSelectedUnit.mandal} - ${currentSelectedUnit.unitName}`, bearing, kmh > 0, kmh, currentSelectedUnit.officer, currentSelectedUnit.mandal);
+    const unitTitle = (currentSelectedUnit.unitName || currentSelectedUnit.route || 'మీరు ఇక్కడ ఉన్నారు').replace(/^(SSF|SF|RM|QRT)\s*:\s*\1\b/i, '$1').replace(/^(SSF|SF|RM|QRT)\s*:\s*(\1-)/i, '$2');
+    updateMyMarkerOnMap(lat, lng, accuracy, unitTitle, bearing, kmh > 0, kmh, currentSelectedUnit.officer, currentSelectedUnit.mandal, currentSelectedUnit.unitName, currentSelectedUnit.route, currentSelectedUnit.phone, currentSelectedUnit.id);
   }
 
   // -------------------------------------------------------------
