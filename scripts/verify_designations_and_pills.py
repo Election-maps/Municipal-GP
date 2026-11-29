@@ -13,6 +13,11 @@ file_url = 'file:///' + cwd + '/officer.html'
 driver.get(file_url)
 
 tests = [
+    ('6309990810', 'QRT_2_QRT_2', 'DSP, Women PS'),
+    ('6309990811', 'QRT_5_QRT_5', 'SDPO, Tekkali'),
+    ('6309990804', 'QRT_4_QRT_4', 'SDPO, Srikakulam'),
+    ('6309990813', 'QRT_3_QRT_3', 'DSP (AR), DAR'),
+    ('6309990805', 'QRT_1_QRT_1', 'SDPO, Kasibugga'),
     ('6309990853', 'SF_Etcherla_3_12', 'SI, Etcherla PS'),
     ('9392663604', 'SSF_Meliaputti_2_22', 'CI, Control Room'),
     ('6309990833', 'SSF_Laveru_1_11', 'CI, DCRB Srikakulam'),

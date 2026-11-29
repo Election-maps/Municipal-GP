@@ -143,11 +143,11 @@ function formatOfficerRankAndPs(rawOfficer, mandal, unitName, route, phone, id) 
 
     // 1. Explicit District & Division Heads / DSPs (Aligned with M & GP 2511-14 dataset)
     if (cleanPhone === '9704452107' || cleanId === 'SP_Srikakulam') return 'SP, Srikakulam';
-    if (cleanPhone === '6309990805' || cleanId === 'QRT_1') return 'SDPO, Kasibugga';
-    if (cleanPhone === '6309990811' || cleanId === 'QRT_2') return 'SDPO, Tekkali';
-    if (cleanPhone === '6309990804' || cleanId === 'QRT_3') return 'SDPO, Srikakulam';
-    if (cleanPhone === '6309990813' || cleanId === 'QRT_4') return 'DSP (AR), DAR';
-    if (cleanPhone === '6309990810' || cleanId === 'QRT_5') return 'DSP, Women PS';
+    if (cleanPhone === '6309990805' || cleanId === 'QRT_1' || cleanId.startsWith('QRT_1')) return 'SDPO, Kasibugga';
+    if (cleanPhone === '6309990810' || cleanId === 'QRT_2' || cleanId.startsWith('QRT_2')) return 'DSP, Women PS';
+    if (cleanPhone === '6309990813' || cleanId === 'QRT_3' || cleanId.startsWith('QRT_3')) return 'DSP (AR), DAR';
+    if (cleanPhone === '6309990804' || cleanId === 'QRT_4' || cleanId.startsWith('QRT_4')) return 'SDPO, Srikakulam';
+    if (cleanPhone === '6309990811' || cleanId === 'QRT_5' || cleanId.startsWith('QRT_5')) return 'SDPO, Tekkali';
     if (cleanPhone === '7036228899') return 'DSP, CID VSP';
 
     // 2. Addl. SP & HQ Reserves (Strictly as per Excel: Addl. SP Reserve + HQ-Reserve Parties)
@@ -226,6 +226,11 @@ function formatOfficerRankAndPs(rawOfficer, mandal, unitName, route, phone, id) 
     if (!cleanPhone && officerStr) {
         const matchPh = String(officerStr).match(/\b\d{10}\b/);
         if (matchPh) {
+            if (matchPh[0] === '6309990810') return 'DSP, Women PS';
+            if (matchPh[0] === '6309990811') return 'SDPO, Tekkali';
+            if (matchPh[0] === '6309990804') return 'SDPO, Srikakulam';
+            if (matchPh[0] === '6309990813') return 'DSP (AR), DAR';
+            if (matchPh[0] === '6309990805') return 'SDPO, Kasibugga';
             if (matchPh[0] === '6309990853') return 'SI, Etcherla PS';
             if (matchPh[0] === '9392663604') return 'CI, Control Room';
             if (matchPh[0] === '9392914712') return 'CI, Marine';

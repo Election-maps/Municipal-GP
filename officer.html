@@ -21,7 +21,7 @@
   <!-- MQTT.js library -->
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <!-- Pre-loaded Forces Data (Routes, SF, SSF, QRTs, Reserve Parties) -->
-  <script src="route_mobiles_data.js?v=20261129_p2_v18"></script>
+  <script src="route_mobiles_data.js?v=20261129_p2_v19"></script>
   <!-- Pre-loaded Srikakulam Mandals GeoJSON Boundaries -->
   <script src="srikakulam_mandals.js?v=20261119_v3"></script>
 
@@ -1362,7 +1362,7 @@
     },
     '6309990810': {
       phone: '6309990810',
-      name: 'N. భాస్కర్ రెడ్డి, DSP (QRT-2)',
+      name: 'N. భాస్కర్ రెడ్డి, DSP, Women PS (QRT-2)',
       title: 'పొందూరు మండల లైవ్ మ్యాప్:',
       subBadge: 'పొందూరు ఫోర్స్',
       toastMsg: 'పొందూరు మండలంలో ప్రస్తుతం లైవ్ లొకేషన్ షేర్ చేస్తున్న అధికారులు ఎవరూ లేరు.',
@@ -1799,11 +1799,11 @@
 
     // 1. Explicit District & Division Heads / DSPs (Phase 2 dataset)
     if (cleanPhone === '9704452107' || cleanId === 'SP_Srikakulam' || cleanId.startsWith('SP_Reserve')) return 'SP, Srikakulam';
-    if (cleanPhone === '6309990805' || cleanId === 'QRT_1' || cleanId.includes('QRT_1')) return 'SDPO, Kasibugga';
-    if (cleanPhone === '6309990811' || cleanId === 'QRT_2' || cleanId.includes('QRT_2')) return 'SDPO, Tekkali';
-    if (cleanPhone === '6309990804' || cleanId === 'QRT_3' || cleanId.includes('QRT_3')) return 'SDPO, Srikakulam';
-    if (cleanPhone === '6309990813' || cleanId === 'QRT_4' || cleanId.includes('QRT_4')) return 'DSP (AR), DAR';
-    if (cleanPhone === '6309990810' || cleanId === 'QRT_5' || cleanId.includes('QRT_5')) return 'DSP, Women PS';
+    if (cleanPhone === '6309990805' || cleanId === 'QRT_1' || cleanId.startsWith('QRT_1')) return 'SDPO, Kasibugga';
+    if (cleanPhone === '6309990810' || cleanId === 'QRT_2' || cleanId.startsWith('QRT_2')) return 'DSP, Women PS';
+    if (cleanPhone === '6309990813' || cleanId === 'QRT_3' || cleanId.startsWith('QRT_3')) return 'DSP (AR), DAR';
+    if (cleanPhone === '6309990804' || cleanId === 'QRT_4' || cleanId.startsWith('QRT_4')) return 'SDPO, Srikakulam';
+    if (cleanPhone === '6309990811' || cleanId === 'QRT_5' || cleanId.startsWith('QRT_5')) return 'SDPO, Tekkali';
     if (cleanPhone === '7036228899') return 'DSP, CID VSP';
 
     // 2. Addl. SP & Reserves (Strictly as per Excel: Addl. SP Reserve 1 & 2)
@@ -1879,6 +1879,11 @@
     if (!cleanPhone && officerStr) {
       const matchPh = String(officerStr).match(/\b\d{10}\b/);
       if (matchPh) {
+        if (matchPh[0] === '6309990810') return 'DSP, Women PS';
+        if (matchPh[0] === '6309990811') return 'SDPO, Tekkali';
+        if (matchPh[0] === '6309990804') return 'SDPO, Srikakulam';
+        if (matchPh[0] === '6309990813') return 'DSP (AR), DAR';
+        if (matchPh[0] === '6309990805') return 'SDPO, Kasibugga';
         if (matchPh[0] === '6309990853') return 'SI, Etcherla PS';
         if (matchPh[0] === '9392663604') return 'CI, Control Room';
         if (matchPh[0] === '9392914712') return 'CI, Marine';
