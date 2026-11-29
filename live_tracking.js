@@ -158,6 +158,7 @@ function formatOfficerRankAndPs(rawOfficer, mandal, unitName, route, phone, id) 
     if (cleanPhone === '6309990939' || cleanId === 'HQ_Reserve_3') return 'CI, Task Force';
 
     // 3. Circle Inspectors & Specific Officers (Phase 2 official dataset)
+    if (cleanPhone === '6309990853' || cleanId === 'SF_Etcherla_3_12') return 'SI, Etcherla PS';
     if (cleanPhone === '6309990935' || cleanId === 'SF_Etcherla_2_11') return 'SI-2, II Town';
     if (cleanPhone === '6309990879' || cleanId === 'SF_Hiramandalam_2_7') return 'SI, Saravakota PS';
     if (cleanPhone === '6309990868' || cleanId === 'SF_RANASTHALAM_3_21') return 'SI, Ichapuram Town PS';
@@ -225,6 +226,7 @@ function formatOfficerRankAndPs(rawOfficer, mandal, unitName, route, phone, id) 
     if (!cleanPhone && officerStr) {
         const matchPh = String(officerStr).match(/\b\d{10}\b/);
         if (matchPh) {
+            if (matchPh[0] === '6309990853') return 'SI, Etcherla PS';
             if (matchPh[0] === '9392663604') return 'CI, Control Room';
             if (matchPh[0] === '9392914712') return 'CI, Marine';
             if (matchPh[0] === '6309990935') return 'SI-2, II Town';
