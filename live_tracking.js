@@ -20,7 +20,7 @@ window.liveMqttClient = null;
 const LIVE_MQTT_BROKER = 'wss://broker.emqx.io:8084/mqtt';
 const LIVE_ROOM_CODE = 'SrikakulamPolice';
 const liveUserId = 'control_room_gp_' + Math.random().toString(36).substring(2, 9);
-const LIVE_UNIT_EXPIRY_MS = 24 * 60 * 60 * 1000; // 24 hours active threshold for live field units (matches NETRA APK duty cycle)
+const LIVE_UNIT_EXPIRY_MS = 2 * 60 * 60 * 1000; // 2 hours active threshold for live field units (rejects stale packets from yesterday)
 
 // Forces metadata lookup from route_mobiles_data.js (Strictly 170 Units from Routes, SF, SSF, QRTs, Reserve Parties, Static - M & GP 2511-14.xlsx)
 function getPartyUnitMeta(unitId, phone) {
@@ -618,6 +618,10 @@ function updateLivePartyUnitOnMap(key, data) {
     const lng = parseFloat(data.longitude || data.lng);
     if (isNaN(lat) || isNaN(lng) || lat === 0 || lng === 0) return;
 
+    // Filter erratic / coarse cell tower fixes (> 40m accuracy)
+    const rawAcc = parseFloat(data.accuracy || 10);
+    if (!isNaN(rawAcc) && rawAcc > 40) return;
+
     // STRICT PHASE-2 FILTER: ONLY units present in official 2. Force - GP Election Phase-2-2026 on 28-11-2026 (ROUTE_MOBILES_DATA) are allowed!
     const meta = getPartyUnitMeta(key, data.phone);
     if (!meta || !meta.id) {
@@ -654,7 +658,7 @@ function updateLivePartyUnitOnMap(key, data) {
     let unit = window.livePartyMarkers[effectiveKey];
     if (!unit) {
         // Create new marker with compact sizing
-        const icon = createLivePoliceMarkerIcon(catKey, mandal, unitName, true, isMoving, bearing, speedKmh, officer, phone, effectiveKey);
+        const icon = createLivePoliceMarkerIcon(catKey, mandal, unitName, true, isMoving, bearing, speedKmh, officer, phone, effectiveKey, lastUpdated);
         const marker = L.marker([lat, lng], { icon: icon, zIndexOffset: 1000 });
         
         const circle = L.circle([lat, lng], {
@@ -722,7 +726,7 @@ function updateLivePartyUnitOnMap(key, data) {
         unit.circle.setRadius(Math.max(8, accuracy));
 
         // Icon update
-        unit.marker.setIcon(createLivePoliceMarkerIcon(catKey, mandal, unitName, true, isMoving, bearing, speedKmh, officer, phone, effectiveKey));
+        unit.marker.setIcon(createLivePoliceMarkerIcon(catKey, mandal, unitName, true, isMoving, bearing, speedKmh, officer, phone, effectiveKey, lastUpdated));
 
         // Update popup if open
         if (unit.marker.getPopup() && unit.marker.isPopupOpen()) {
@@ -739,6 +743,7 @@ function updateLivePartyUnitOnMap(key, data) {
         }
     }
 
+    applyOverlappingMarkerOffsets();
     updateLivePartyCounter();
     saveLiveUnitsToCache();
 }
@@ -751,13 +756,65 @@ function removeLivePartyUnit(key) {
             window.livePartyMarkersGroup.removeLayer(u.circle);
         }
         delete window.livePartyMarkers[key];
+        applyOverlappingMarkerOffsets();
         updateLivePartyCounter();
         saveLiveUnitsToCache();
     }
 }
 
-// Compact police icon creator
-function createLivePoliceMarkerIcon(catKey, mandal, unitName, isLive, isMoving, bearing, speedKmh, rawOfficer, phone, key) {
+// Automatically spreads markers that are within 18m of each other so every officer is clearly visible
+function applyOverlappingMarkerOffsets() {
+    if (!window.livePartyMarkers || !window.livePartyMarkersGroup) return;
+    const units = Object.values(window.livePartyMarkers);
+    if (units.length <= 1) return;
+
+    const threshold = 0.00018; // approx 18 meters
+    const clusters = [];
+    const visited = new Set();
+
+    for (let i = 0; i < units.length; i++) {
+        const u1 = units[i];
+        if (visited.has(u1.key)) continue;
+        const group = [u1];
+        visited.add(u1.key);
+
+        for (let j = i + 1; j < units.length; j++) {
+            const u2 = units[j];
+            if (visited.has(u2.key)) continue;
+            const dLat = Math.abs(u1.lat - u2.lat);
+            const dLng = Math.abs(u1.lng - u2.lng);
+            if (dLat < threshold && dLng < threshold) {
+                group.push(u2);
+                visited.add(u2.key);
+            }
+        }
+        if (group.length > 1) {
+            clusters.push(group);
+        } else {
+            if (u1.marker) u1.marker.setLatLng([u1.lat, u1.lng]);
+        }
+    }
+
+    clusters.forEach(function(group) {
+        const count = group.length;
+        const centerLat = group.reduce(function(sum, u) { return sum + u.lat; }, 0) / count;
+        const centerLng = group.reduce(function(sum, u) { return sum + u.lng; }, 0) / count;
+        const radius = 0.00014; // ~14m visual circular spread
+
+        group.forEach(function(u, idx) {
+            const angle = (2 * Math.PI * idx) / count;
+            const dispLat = centerLat + Math.sin(angle) * radius;
+            const dispLng = centerLng + Math.cos(angle) * (radius / Math.cos(centerLat * Math.PI / 180));
+            if (u.marker) {
+                u.marker.setLatLng([dispLat, dispLng]);
+                u.marker.setZIndexOffset(1000 + idx * 10);
+            }
+        });
+    });
+}
+
+// Compact police icon creator with fresh live status check
+function createLivePoliceMarkerIcon(catKey, mandal, unitName, isLive, isMoving, bearing, speedKmh, rawOfficer, phone, key, lastUpdated) {
     const theme = getLivePartyCategoryTheme(catKey);
 
     // Clean badgeText: ensure NO duplicate "SF: SF" or "SSF: SSF"
@@ -775,14 +832,22 @@ function createLivePoliceMarkerIcon(catKey, mandal, unitName, isLive, isMoving, 
         ? '<div class="officer-incharge-badge"><i class="fa-solid fa-user-shield text-[8px] text-yellow-300"></i><span>' + officerDisp + '</span></div>' 
         : '';
 
-    if (isLive && isMoving && speedKmh >= 2) {
+    const now = Date.now();
+    const pktTime = Number(lastUpdated || now);
+    const ageSec = Math.max(0, Math.round((now - pktTime) / 1000));
+    const isStale = ageSec > 15 * 60; // older than 15 mins
+    const isVeryOld = ageSec > 45 * 60; // older than 45 mins
+    const dotColor = isVeryOld ? '#94a3b8' : (isStale ? '#f59e0b' : '#10b981');
+    const statusText = isVeryOld ? '(Offline)' : (isStale ? (Math.round(ageSec / 60) + 'm ago') : (isMoving && speedKmh >= 2 ? speedKmh + 'k' : '(Stopped)'));
+
+    if (isLive && !isStale && isMoving && speedKmh >= 2) {
         // Directional top-down police cruiser SVG (Compact 28x28)
         return L.divIcon({
             className: 'custom-police-marker',
             html: '<div class="police-marker-container">' +
                     '<div class="police-marker-label" style="border-color:' + theme.color + '; bottom: 32px; padding: 2px 6px; font-size: 9px;">' +
                         '<div class="marker-title-row">' +
-                            '<span style="color:#10b981;">● </span>' +
+                            '<span style="color:' + dotColor + ';">● </span>' +
                             '<span>' + badgeText + '</span>' +
                             '<span class="speed-pill" style="font-size: 8.5px; padding: 1px 3px;">' + speedKmh + 'k</span>' +
                         '</div>' +
@@ -808,13 +873,13 @@ function createLivePoliceMarkerIcon(catKey, mandal, unitName, isLive, isMoving, 
         html: '<div class="police-marker-container">' +
                 '<div class="police-marker-label" style="border-color:' + theme.color + '; bottom: 30px; padding: 2px 6px; font-size: 9px;">' +
                     '<div class="marker-title-row">' +
-                        '<span style="color:#10b981;">● </span>' +
+                        '<span style="color:' + dotColor + ';">● </span>' +
                         '<span>' + badgeText + '</span>' +
-                        '<span style="color:#94a3b8; font-size:8px;">(Stopped)</span>' +
+                        '<span style="color:' + (isStale ? '#f59e0b' : '#94a3b8') + '; font-size:8px;">' + statusText + '</span>' +
                     '</div>' +
                     officerHtml +
                 '</div>' +
-                '<div class="police-marker-pulse" style="width: 34px; height: 34px; top: -4px; left: -4px;"></div>' +
+                (!isStale ? '<div class="police-marker-pulse" style="width: 34px; height: 34px; top: -4px; left: -4px;"></div>' : '') +
                 '<div class="police-marker-pin" style="width: 26px; height: 26px; font-size: 11px; background:' + theme.color + ';">' +
                     '<i class="fa-solid ' + theme.icon + '"></i>' +
                 '</div>' +

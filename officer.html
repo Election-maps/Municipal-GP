@@ -21,7 +21,7 @@
   <!-- MQTT.js library -->
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <!-- Pre-loaded Forces Data (Routes, SF, SSF, QRTs, Reserve Parties) -->
-  <script src="route_mobiles_data.js?v=20261129_p2_v19"></script>
+  <script src="route_mobiles_data.js?v=20261129_p2_v20"></script>
   <!-- Pre-loaded Srikakulam Mandals GeoJSON Boundaries -->
   <script src="srikakulam_mandals.js?v=20261119_v3"></script>
 
@@ -3043,8 +3043,11 @@
     const timeDelta = Math.max(0.5, (now - (lastStepTime || (now - 1800))) / 1000);
     lastGpsTimestamp = now;
 
-    // Filter weak / erratic GPS fixes (> 95m accuracy)
-    if (accuracy && accuracy > 95) {
+    // STRICT GPS ACCURACY FILTER:
+    // Drop weak / erratic cell tower fixes (> 35m accuracy)
+    // Real satellite GPS has accuracy <= 35m. Cell towers report 40-100m+ and jump kilometers away!
+    if (accuracy && accuracy > 35) {
+      console.warn('Dropped inaccurate/cell-tower fix: accuracy=' + accuracy + 'm');
       return;
     }
 

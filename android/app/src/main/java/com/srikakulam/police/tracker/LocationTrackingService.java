@@ -235,18 +235,19 @@ public class LocationTrackingService extends Service implements LocationListener
         try {
             if (locationManager != null) {
                 if (locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+                    // High precision GPS satellite updates every 1.5s
                     locationManager.requestLocationUpdates(
                             LocationManager.GPS_PROVIDER,
                             1500L,
-                            1.0f,
+                            0.5f,
                             this
                     );
-                }
-                if (locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
+                } else if (locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
+                    // Fallback to network provider ONLY if GPS hardware is turned off
                     locationManager.requestLocationUpdates(
                             LocationManager.NETWORK_PROVIDER,
-                            2000L,
-                            1.5f,
+                            2500L,
+                            1.0f,
                             this
                     );
                 }
@@ -264,8 +265,21 @@ public class LocationTrackingService extends Service implements LocationListener
         double lng = location.getLongitude();
         float speed = location.getSpeed();
         float accuracy = location.getAccuracy();
+        String provider = location.getProvider();
 
-        if (accuracy > 95.0f) return; // filter only extreme outlier GPS fixes
+        // STRICT SATELLITE GPS ACCURACY FILTER:
+        // True satellite GPS fixes have accuracy <= 35m.
+        // Cell tower locations have poor accuracy (> 35m-5000m) and place officers kilometers away!
+        if (accuracy <= 0 || accuracy > 35.0f) {
+            Log.w(TAG, "Dropped inaccurate location: provider=" + provider + ", accuracy=" + accuracy);
+            return;
+        }
+
+        // If provider is network, but GPS provider is enabled, ignore network cell-tower fix!
+        if (LocationManager.NETWORK_PROVIDER.equals(provider) && locationManager != null && locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+            Log.w(TAG, "Ignored network fix because GPS provider is available");
+            return;
+        }
 
         float bearing = location.hasBearing() ? location.getBearing() : 0.0f;
         boolean isMoving = false;

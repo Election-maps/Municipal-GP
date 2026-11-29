@@ -5,6 +5,7 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.location.LocationManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -163,9 +164,28 @@ public class MainActivity extends AppCompatActivity {
 
         checkAndRequestPermissions();
         requestBatteryOptimizationExemption();
+        checkGpsEnabled();
 
-        String appUrl = "https://election-maps.github.io/Municipal-GP/officer.html?app=native&v=2.0.14_phase2";
+        String appUrl = "https://election-maps.github.io/Municipal-GP/officer.html?app=native&v=2.0.15_phase2";
         webView.loadUrl(appUrl);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        checkGpsEnabled();
+    }
+
+    private void checkGpsEnabled() {
+        try {
+            LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+            if (lm != null && !lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+                Toast.makeText(this, "దయచేసి మొబైల్ సెట్టింగ్స్‌లో GPS (High Accuracy) ఆన్ చేయండి! లేకపోతే లొకేషన్ తప్పుగా వస్తుంది.", Toast.LENGTH_LONG).show();
+                Intent intent = new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS);
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(intent);
+            }
+        } catch (Exception ignored) {}
     }
 
     private void checkAndRequestPermissions() {
