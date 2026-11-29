@@ -178,7 +178,7 @@ function formatOfficerRankAndPs(rawOfficer, mandal, unitName, route, phone, id) 
     if (cleanPhone === '8978681492' || cleanId === 'Static_27') return 'RI, DAR Srikakulam';
     if (cleanPhone === '9381183025' || cleanId === 'Static_12') return 'SI-2, Etcherla PS';
     if (cleanPhone === '6309990945' || cleanId === 'SF_Sarubujjili_2_26') return 'SI, Tekkali';
-    if (cleanPhone === '8074843430' || cleanId === 'Static_16') return 'WSI, Ranasthalam PS';
+    if (cleanPhone === '8074843430' || cleanId === 'Static_16') return 'WSI, K MAHALAKSHMI';
     if (cleanPhone === '6309990864' || cleanId === 'Static_23') return 'SI, Sompeta PS';
     if (cleanPhone === '9440639158' || cleanId === 'Static_28') return 'SI, Bhavanapadu CSPS';
     if (cleanPhone === '6309990843' || cleanId === 'SF_Meliaputti_2_14') return 'SI, SKL II Town PS';
@@ -253,7 +253,7 @@ function formatOfficerRankAndPs(rawOfficer, mandal, unitName, route, phone, id) 
             if (matchPh[0] === '8978681492') return 'RI, DAR Srikakulam';
             if (matchPh[0] === '9381183025') return 'SI-2, Etcherla PS';
             if (matchPh[0] === '6309990945') return 'SI, Tekkali';
-            if (matchPh[0] === '8074843430') return 'WSI, Ranasthalam PS';
+            if (matchPh[0] === '8074843430') return 'WSI, K MAHALAKSHMI';
             if (matchPh[0] === '6309990864') return 'SI, Sompeta PS';
             if (matchPh[0] === '9440639158') return 'SI, Bhavanapadu CSPS';
         }
