@@ -2334,7 +2334,7 @@ window.ROUTE_MOBILES_DATA = [
     "route": "SSF-2",
     "unitName": "SSF-2 (Karajada)",
     "hq": "Karajada",
-    "officer": "R.E.Ch. Prasad, CI PCR, 9392663604",
+    "officer": "R.E.Ch. Prasad, CI, Control Room, 9392663604",
     "phone": "9392663604",
     "supporting": "1.PC 151-9550102752, 2.PC-152-9441204390, HG 190, 8374866597, HG 503, 8978914606",
     "pollingStations": "GP: Karajada, HQ: Karajada"

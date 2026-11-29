@@ -89,7 +89,7 @@ function getOfficialMobileUnitIds() {
     return set;
 }
 
-function getActiveMobileUnitsSet() {
+function getActiveMobileUnitsSet(ignoreCategoryFilter = true) {
     const activeOfficialIds = new Set();
     const now = Date.now();
     const officialMobileIds = getOfficialMobileUnitIds();
@@ -98,20 +98,27 @@ function getActiveMobileUnitsSet() {
         const u = window.livePartyMarkers[k];
         if (!u) continue;
 
-        // Freshness check: must have transmitted within active threshold (24 hours)
+        // Freshness check: must have transmitted within active threshold (LIVE_UNIT_EXPIRY_MS)
         const lastTime = Number(u.lastUpdated || 0);
         if (lastTime <= 0 || (now - lastTime) > LIVE_UNIT_EXPIRY_MS) continue;
+
+        // Valid coordinates check (not 0, 0 or NaN)
+        const lat = Number(u.lat || (u.marker && u.marker.getLatLng && u.marker.getLatLng().lat) || 0);
+        const lng = Number(u.lng || (u.marker && u.marker.getLatLng && u.marker.getLatLng().lng) || 0);
+        if (isNaN(lat) || isNaN(lng) || (lat === 0 && lng === 0)) continue;
 
         // Resolve official meta
         const meta = u.meta || getPartyUnitMeta(u.key || k, u.phone);
         if (!meta || !meta.id) continue;
 
-        // Must be one of the official 157 mobile units (Routes, SF, SSF, QRT, Reserve)
+        // Must be one of the official mobile units (Routes, SF, SSF, QRT, Reserve)
         if (!officialMobileIds.has(meta.id)) continue;
 
-        // Category filter check (Routes, SF, SSF, QRT, Reserve)
-        const cat = normalizePartyCategoryKey(meta.categoryKey);
-        if (!shouldShowLivePartyUnit(cat)) continue;
+        // Category filter check (only if category filtering is requested, e.g. for filtered map layer views)
+        if (!ignoreCategoryFilter) {
+            const cat = normalizePartyCategoryKey(meta.categoryKey);
+            if (!shouldShowLivePartyUnit(cat)) continue;
+        }
 
         // Add to active set (strictly deduplicated by official ID)
         activeOfficialIds.add(meta.id);
