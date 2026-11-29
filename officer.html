@@ -21,7 +21,7 @@
   <!-- MQTT.js library -->
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <!-- Pre-loaded Forces Data (Routes, SF, SSF, QRTs, Reserve Parties) -->
-  <script src="route_mobiles_data.js?v=20261129_p2_v22"></script>
+  <script src="route_mobiles_data.js?v=20261129_p2_v23"></script>
   <!-- Pre-loaded Srikakulam Mandals GeoJSON Boundaries -->
   <script src="srikakulam_mandals.js?v=20261119_v3"></script>
 
@@ -3021,6 +3021,7 @@
   let watchId = null;
   let pollInterval = null;
   let wakeLockRenewTimer = null;
+  let stationaryHeartbeatTimer = null;
   let isTracking = false;
   let lastLat = null;
   let lastLng = null;
@@ -3043,11 +3044,11 @@
     const timeDelta = Math.max(0.5, (now - (lastStepTime || (now - 1800))) / 1000);
     lastGpsTimestamp = now;
 
-    // STRICT GPS ACCURACY FILTER:
-    // Drop weak / erratic cell tower fixes (> 35m accuracy)
-    // Real satellite GPS has accuracy <= 35m. Cell towers report 40-100m+ and jump kilometers away!
-    if (accuracy && accuracy > 35) {
-      console.warn('Dropped inaccurate/cell-tower fix: accuracy=' + accuracy + 'm');
+    // REALISTIC ACCURACY FILTER:
+    // Drop absurd cell-tower jumps (> 120m accuracy).
+    // Real GPS outdoors is 3-20m; indoors at polling booths & under concrete roofs it is 25-100m.
+    if (accuracy && accuracy > 120) {
+      console.warn('Dropped wild inaccurate cell-tower fix: accuracy=' + accuracy + 'm');
       return;
     }
 
@@ -3242,6 +3243,16 @@
       if (isTracking) acquireWakeLock();
     }, 25000);
 
+    // 5. Stationary Heartbeat Pulse: keeps officers continuously active and steady ("standre గా")
+    // even when stationary inside polling stations/booths for hours
+    if (stationaryHeartbeatTimer) clearInterval(stationaryHeartbeatTimer);
+    stationaryHeartbeatTimer = setInterval(() => {
+      if (!isTracking || !currentSelectedUnit) return;
+      if (lastLat !== null && lastLng !== null) {
+        publishMyLocation(lastLat, lastLng, lastSpeed, lastAccuracy, totalDistanceTraveled, lastBearing);
+      }
+    }, 10000);
+
     showToast("లైవ్ GPS ప్రారంభమైంది! మీరు కదులుతుంటే మ్యాప్ అప్‌డేట్ అవుతుంది.");
   }
 
@@ -3258,6 +3269,10 @@
     if (wakeLockRenewTimer !== null) {
       clearInterval(wakeLockRenewTimer);
       wakeLockRenewTimer = null;
+    }
+    if (stationaryHeartbeatTimer !== null) {
+      clearInterval(stationaryHeartbeatTimer);
+      stationaryHeartbeatTimer = null;
     }
     if (bgWorker) bgWorker.postMessage('stop');
 
@@ -3298,16 +3313,8 @@
   document.getElementById('btn-start-track').addEventListener('click', startTracking);
   document.getElementById('btn-stop-track').addEventListener('click', stopTracking);
 
-  window.addEventListener('pagehide', () => {
-    if (isTracking && mqttClient && mqttClient.connected && currentSelectedUnit) {
-      try {
-        const unitKey = currentSelectedUnit.id;
-        const unitTopic = `srikakulam_police_tracker/${roomCode}/officer/${unitKey}`;
-        mqttClient.publish(unitTopic, '', { qos: 1, retain: true });
-        mqttClient.publish(unitTopic, JSON.stringify({ type: 'location', unitId: unitKey, status: 'stopped', lastUpdated: Date.now() }), { qos: 0 });
-      } catch(e) {}
-    }
-  });
+  // Note: pagehide deliberately DOES NOT stop tracking, so that officers turning off the screen,
+  // taking phone calls, or switching apps stay continuously active in background!
 
   // -------------------------------------------------------------
   // Dynamic 3-Level Selection: Category -> Mandal -> Team

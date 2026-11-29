@@ -13,7 +13,9 @@ import android.location.LocationListener;
 import android.location.LocationManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.os.PowerManager;
 import android.util.Log;
 
@@ -26,6 +28,10 @@ import org.eclipse.paho.client.mqttv3.MqttConnectOptions;
 import org.eclipse.paho.client.mqttv3.MqttMessage;
 import org.eclipse.paho.client.mqttv3.persist.MemoryPersistence;
 import org.json.JSONObject;
+
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 
 public class LocationTrackingService extends Service implements LocationListener {
 
@@ -49,6 +55,9 @@ public class LocationTrackingService extends Service implements LocationListener
     private LocationManager locationManager;
     private PowerManager.WakeLock wakeLock;
     private MqttClient mqttClient;
+    private final Object mqttLock = new Object();
+    private ScheduledExecutorService heartbeatExecutor;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     private String unitId = "";
     private String category = "";
@@ -60,6 +69,10 @@ public class LocationTrackingService extends Service implements LocationListener
 
     private double lastLat = 0;
     private double lastLng = 0;
+    private float lastAccuracy = 10f;
+    private float lastBearing = 0f;
+    private long lastGpsFixTime = 0;
+    private float lastGpsAccuracy = 999f;
     private double totalDistanceMeters = 0;
     private int updatesSent = 0;
 
@@ -97,49 +110,72 @@ public class LocationTrackingService extends Service implements LocationListener
 
     private void initMqtt() {
         new Thread(() -> {
-            try {
-                String broker = "tcp://broker.emqx.io:1883";
-                String clientId = "skl_native_" + System.currentTimeMillis();
-                mqttClient = new MqttClient(broker, clientId, new MemoryPersistence());
-                mqttClient.setCallback(new MqttCallback() {
-                    @Override
-                    public void connectionLost(Throwable cause) {}
-
-                    @Override
-                    public void messageArrived(String topic, MqttMessage message) {
-                        try {
-                            String str = new String(message.getPayload(), "UTF-8");
-                            JSONObject json = new JSONObject(str);
-                            String action = json.optString("action", "");
-                            String targetUnitId = json.optString("unitId", "");
-                            String targetPhone = json.optString("phone", "");
-                            boolean matchUnit = (unitId != null && !unitId.isEmpty() && (unitId.equalsIgnoreCase(targetUnitId) || targetUnitId.toLowerCase().contains(unitId.toLowerCase())));
-                            boolean matchPhone = (phone != null && !phone.isEmpty() && targetPhone != null && !targetPhone.isEmpty() && phone.replaceAll("\\D", "").endsWith(targetPhone.replaceAll("\\D", "")));
-
-                            if ("clear_all".equals(action) || ("clear_unit".equals(action) && (matchUnit || matchPhone))) {
-                                Log.i(TAG, "Control command force stop received: " + action);
-                                stopTracking();
-                                stopSelf();
-                            }
-                        } catch (Exception ignored) {}
+            synchronized (mqttLock) {
+                try {
+                    if (mqttClient != null && mqttClient.isConnected()) {
+                        return;
                     }
+                    String broker = "tcp://broker.emqx.io:1883";
+                    String clientId = "skl_native_" + (unitId != null && !unitId.isEmpty() ? unitId : "unit") + "_" + System.currentTimeMillis();
+                    mqttClient = new MqttClient(broker, clientId, new MemoryPersistence());
+                    mqttClient.setCallback(new MqttCallback() {
+                        @Override
+                        public void connectionLost(Throwable cause) {
+                            Log.w(TAG, "MQTT Connection lost, reconnecting in 3s...", cause);
+                            mainHandler.postDelayed(LocationTrackingService.this::reconnectMqtt, 3000);
+                        }
 
-                    @Override
-                    public void deliveryComplete(IMqttDeliveryToken token) {}
-                });
+                        @Override
+                        public void messageArrived(String topic, MqttMessage message) {
+                            try {
+                                String str = new String(message.getPayload(), "UTF-8");
+                                JSONObject json = new JSONObject(str);
+                                String action = json.optString("action", "");
+                                String targetUnitId = json.optString("unitId", "");
+                                String targetPhone = json.optString("phone", "");
+                                boolean matchUnit = (unitId != null && !unitId.isEmpty() && (unitId.equalsIgnoreCase(targetUnitId) || targetUnitId.toLowerCase().contains(unitId.toLowerCase())));
+                                boolean matchPhone = (phone != null && !phone.isEmpty() && targetPhone != null && !targetPhone.isEmpty() && phone.replaceAll("\\D", "").endsWith(targetPhone.replaceAll("\\D", "")));
 
-                MqttConnectOptions options = new MqttConnectOptions();
-                options.setCleanSession(true);
-                options.setConnectionTimeout(10);
-                options.setKeepAliveInterval(30);
-                options.setAutomaticReconnect(true);
-                mqttClient.connect(options);
-                Log.d(TAG, "Native MQTT Connected successfully!");
+                                if ("clear_all".equals(action) || ("clear_unit".equals(action) && (matchUnit || matchPhone))) {
+                                    Log.i(TAG, "Control command force stop received: " + action);
+                                    stopTracking();
+                                    stopSelf();
+                                }
+                            } catch (Exception ignored) {}
+                        }
 
-                String commandTopic = "srikakulam_police_tracker/" + roomCode + "/control_command";
-                mqttClient.subscribe(commandTopic, 1);
-            } catch (Exception e) {
-                Log.e(TAG, "MQTT Connection error: " + e.getMessage());
+                        @Override
+                        public void deliveryComplete(IMqttDeliveryToken token) {}
+                    });
+
+                    MqttConnectOptions options = new MqttConnectOptions();
+                    options.setCleanSession(true);
+                    options.setConnectionTimeout(12);
+                    options.setKeepAliveInterval(25);
+                    options.setAutomaticReconnect(true);
+                    mqttClient.connect(options);
+                    Log.d(TAG, "Native MQTT Connected successfully!");
+
+                    String commandTopic = "srikakulam_police_tracker/" + roomCode + "/control_command";
+                    mqttClient.subscribe(commandTopic, 1);
+                } catch (Exception e) {
+                    Log.e(TAG, "MQTT Connection error: " + e.getMessage());
+                }
+            }
+        }).start();
+    }
+
+    private void reconnectMqtt() {
+        if (!isRunning) return;
+        new Thread(() -> {
+            synchronized (mqttLock) {
+                try {
+                    if (mqttClient == null || !mqttClient.isConnected()) {
+                        initMqtt();
+                    }
+                } catch (Exception e) {
+                    Log.e(TAG, "Reconnect failed: " + e.getMessage());
+                }
             }
         }).start();
     }
@@ -174,6 +210,7 @@ public class LocationTrackingService extends Service implements LocationListener
 
         startForeground(NOTIFICATION_ID, buildNotification("సిద్ధంగా ఉంది..."));
         startGpsUpdates();
+        startHeartbeat();
         isRunning = true;
 
         return START_STICKY;
@@ -234,19 +271,20 @@ public class LocationTrackingService extends Service implements LocationListener
     private void startGpsUpdates() {
         try {
             if (locationManager != null) {
+                // 1. High precision satellite GPS
                 if (locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-                    // High precision GPS satellite updates every 1.5s
                     locationManager.requestLocationUpdates(
                             LocationManager.GPS_PROVIDER,
                             1500L,
                             0.5f,
                             this
                     );
-                } else if (locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
-                    // Fallback to network provider ONLY if GPS hardware is turned off
+                }
+                // 2. Network/Wi-Fi assisted provider (crucial for polling stations indoors & under roofs)
+                if (locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
                     locationManager.requestLocationUpdates(
                             LocationManager.NETWORK_PROVIDER,
-                            2500L,
+                            3000L,
                             1.0f,
                             this
                     );
@@ -254,6 +292,27 @@ public class LocationTrackingService extends Service implements LocationListener
             }
         } catch (SecurityException e) {
             Log.e(TAG, "Location permission missing: " + e.getMessage());
+        }
+    }
+
+    private void startHeartbeat() {
+        stopHeartbeat();
+        heartbeatExecutor = Executors.newSingleThreadScheduledExecutor();
+        heartbeatExecutor.scheduleWithFixedDelay(() -> {
+            try {
+                if (isRunning && lastLat != 0 && lastLng != 0) {
+                    publishLocation(lastLat, lastLng, 0.0f, lastAccuracy > 0 ? lastAccuracy : 15.0f, lastBearing, false);
+                }
+            } catch (Exception ignored) {}
+        }, 10, 10, TimeUnit.SECONDS);
+    }
+
+    private void stopHeartbeat() {
+        if (heartbeatExecutor != null && !heartbeatExecutor.isShutdown()) {
+            try {
+                heartbeatExecutor.shutdownNow();
+            } catch (Exception ignored) {}
+            heartbeatExecutor = null;
         }
     }
 
@@ -267,18 +326,23 @@ public class LocationTrackingService extends Service implements LocationListener
         float accuracy = location.getAccuracy();
         String provider = location.getProvider();
 
-        // STRICT SATELLITE GPS ACCURACY FILTER:
-        // True satellite GPS fixes have accuracy <= 35m.
-        // Cell tower locations have poor accuracy (> 35m-5000m) and place officers kilometers away!
-        if (accuracy <= 0 || accuracy > 35.0f) {
-            Log.w(TAG, "Dropped inaccurate location: provider=" + provider + ", accuracy=" + accuracy);
+        // REALISTIC ACCURACY FILTER:
+        // Filter out wild, erratic cell tower fixes (> 120m).
+        // Accept valid GPS (3-20m) and indoor polling booth assisted fixes (25-100m).
+        if (accuracy <= 0 || accuracy > 120.0f) {
+            Log.w(TAG, "Dropped inaccurate fix: provider=" + provider + ", accuracy=" + accuracy);
             return;
         }
 
-        // If provider is network, but GPS provider is enabled, ignore network cell-tower fix!
-        if (LocationManager.NETWORK_PROVIDER.equals(provider) && locationManager != null && locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-            Log.w(TAG, "Ignored network fix because GPS provider is available");
-            return;
+        long now = System.currentTimeMillis();
+        if (LocationManager.NETWORK_PROVIDER.equals(provider)) {
+            // If GPS delivered a high-precision fix recently (< 10s ago) with <= 35m accuracy, prefer GPS
+            if ((now - lastGpsFixTime) < 10000 && lastGpsAccuracy <= 35.0f) {
+                return;
+            }
+        } else {
+            lastGpsFixTime = now;
+            lastGpsAccuracy = accuracy;
         }
 
         float bearing = location.hasBearing() ? location.getBearing() : 0.0f;
@@ -302,6 +366,8 @@ public class LocationTrackingService extends Service implements LocationListener
             lastLat = lat;
             lastLng = lng;
         }
+        lastAccuracy = accuracy;
+        lastBearing = bearing;
         updatesSent++;
 
         float effectiveSpeed = isMoving ? (speed > 0 ? speed : (stepDist / 1.5f)) : 0;
@@ -310,7 +376,7 @@ public class LocationTrackingService extends Service implements LocationListener
                 ? String.format("%.2f km", totalDistanceMeters / 1000f)
                 : Math.round(totalDistanceMeters) + " m";
 
-        String updateInfo = (isMoving ? kmh + " km/h (Moving)" : "Stopped") + " • " + distStr + " • Updates: " + updatesSent;
+        String updateInfo = (isMoving ? kmh + " km/h (Moving)" : "Steady on Duty") + " • " + distStr + " • Updates: " + updatesSent;
         NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm != null) {
             nm.notify(NOTIFICATION_ID, buildNotification(updateInfo));
@@ -321,56 +387,59 @@ public class LocationTrackingService extends Service implements LocationListener
 
     private void publishLocation(double lat, double lng, float speed, float accuracy, float bearing, boolean isMoving) {
         new Thread(() -> {
-            try {
-                if (mqttClient == null || !mqttClient.isConnected()) {
-                    initMqtt();
-                    Thread.sleep(1000);
+            synchronized (mqttLock) {
+                try {
+                    if (mqttClient == null || !mqttClient.isConnected()) {
+                        initMqtt();
+                        Thread.sleep(800);
+                    }
+
+                    if (mqttClient != null && mqttClient.isConnected()) {
+                        JSONObject json = new JSONObject();
+                        json.put("type", "location");
+                        json.put("userId", "native_" + unitId);
+                        json.put("unitId", unitId);
+                        json.put("category", category);
+                        json.put("mandal", mandal);
+                        json.put("unitName", unitName);
+                        json.put("officer", officer);
+                        json.put("phone", phone);
+                        json.put("lat", lat);
+                        json.put("lng", lng);
+                        json.put("speed", speed);
+                        json.put("accuracy", accuracy);
+                        json.put("bearing", Math.round(bearing));
+                        json.put("isMoving", isMoving);
+                        json.put("distanceTraveled", Math.round(totalDistanceMeters));
+                        json.put("updatesCount", updatesSent);
+                        json.put("lastUpdated", System.currentTimeMillis());
+                        json.put("status", "live");
+
+                        byte[] payload = json.toString().getBytes("UTF-8");
+
+                        // Retained unit topic
+                        String unitTopic = "srikakulam_police_tracker/" + roomCode + "/officer/" + unitId;
+                        MqttMessage msgRetained = new MqttMessage(payload);
+                        msgRetained.setQos(1);
+                        msgRetained.setRetained(true);
+                        mqttClient.publish(unitTopic, msgRetained);
+
+                        // General broadcast topic
+                        String generalTopic = "srikakulam_police_tracker/" + roomCode + "/locations";
+                        MqttMessage msgGeneral = new MqttMessage(payload);
+                        msgGeneral.setQos(0);
+                        mqttClient.publish(generalTopic, msgGeneral);
+                    }
+                } catch (Exception e) {
+                    Log.e(TAG, "Failed to publish native MQTT: " + e.getMessage());
                 }
-
-                if (mqttClient != null && mqttClient.isConnected()) {
-                    JSONObject json = new JSONObject();
-                    json.put("type", "location");
-                    json.put("userId", "native_" + unitId);
-                    json.put("unitId", unitId);
-                    json.put("category", category);
-                    json.put("mandal", mandal);
-                    json.put("unitName", unitName);
-                    json.put("officer", officer);
-                    json.put("phone", phone);
-                    json.put("lat", lat);
-                    json.put("lng", lng);
-                    json.put("speed", speed);
-                    json.put("accuracy", accuracy);
-                    json.put("bearing", Math.round(bearing));
-                    json.put("isMoving", isMoving);
-                    json.put("distanceTraveled", Math.round(totalDistanceMeters));
-                    json.put("updatesCount", updatesSent);
-                    json.put("lastUpdated", System.currentTimeMillis());
-                    json.put("status", "live");
-
-                    byte[] payload = json.toString().getBytes("UTF-8");
-
-                    // Retained unit topic
-                    String unitTopic = "srikakulam_police_tracker/" + roomCode + "/officer/" + unitId;
-                    MqttMessage msgRetained = new MqttMessage(payload);
-                    msgRetained.setQos(1);
-                    msgRetained.setRetained(true);
-                    mqttClient.publish(unitTopic, msgRetained);
-
-                    // General broadcast topic
-                    String generalTopic = "srikakulam_police_tracker/" + roomCode + "/locations";
-                    MqttMessage msgGeneral = new MqttMessage(payload);
-                    msgGeneral.setQos(0);
-                    mqttClient.publish(generalTopic, msgGeneral);
-                }
-            } catch (Exception e) {
-                Log.e(TAG, "Failed to publish native MQTT: " + e.getMessage());
             }
         }).start();
     }
 
     private void stopTracking() {
         isRunning = false;
+        stopHeartbeat();
         try {
             if (locationManager != null) {
                 locationManager.removeUpdates(this);
@@ -378,27 +447,29 @@ public class LocationTrackingService extends Service implements LocationListener
         } catch (Exception ignored) {}
 
         new Thread(() -> {
-            try {
-                if (mqttClient != null && mqttClient.isConnected()) {
-                    JSONObject json = new JSONObject();
-                    json.put("type", "location");
-                    json.put("unitId", unitId);
-                    json.put("status", "stopped");
-                    json.put("lastUpdated", System.currentTimeMillis());
+            synchronized (mqttLock) {
+                try {
+                    if (mqttClient != null && mqttClient.isConnected()) {
+                        JSONObject json = new JSONObject();
+                        json.put("type", "location");
+                        json.put("unitId", unitId);
+                        json.put("status", "stopped");
+                        json.put("lastUpdated", System.currentTimeMillis());
 
-                    String unitTopic = "srikakulam_police_tracker/" + roomCode + "/officer/" + unitId;
-                    // Purge retained message on broker
-                    MqttMessage emptyMsg = new MqttMessage(new byte[0]);
-                    emptyMsg.setQos(1);
-                    emptyMsg.setRetained(true);
-                    mqttClient.publish(unitTopic, emptyMsg);
+                        String unitTopic = "srikakulam_police_tracker/" + roomCode + "/officer/" + unitId;
+                        // Purge retained message on broker
+                        MqttMessage emptyMsg = new MqttMessage(new byte[0]);
+                        emptyMsg.setQos(1);
+                        emptyMsg.setRetained(true);
+                        mqttClient.publish(unitTopic, emptyMsg);
 
-                    MqttMessage msg = new MqttMessage(json.toString().getBytes("UTF-8"));
-                    msg.setQos(0);
-                    mqttClient.publish(unitTopic, msg);
-                    mqttClient.disconnect();
-                }
-            } catch (Exception ignored) {}
+                        MqttMessage msg = new MqttMessage(json.toString().getBytes("UTF-8"));
+                        msg.setQos(0);
+                        mqttClient.publish(unitTopic, msg);
+                        mqttClient.disconnect();
+                    }
+                } catch (Exception ignored) {}
+            }
         }).start();
 
         if (wakeLock != null && wakeLock.isHeld()) {
