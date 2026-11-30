@@ -16,10 +16,12 @@
     <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <!-- MQTT.js library for real-time live synchronization -->
     <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+    <!-- SheetJS for Direct Excel Import & Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <!-- Pre-loaded Forces Data (Routes, SF, SSF, QRTs, Reserve Parties) -->
-    <script src="route_mobiles_data.js?v=20261129_p2_v23"></script>
+    <script src="route_mobiles_data.js?v=20261130_p2_v24"></script>
     <!-- Live Forces Real-time Tracking Engine -->
-    <script src="live_tracking.js?v=20261129_p2_v23"></script>
+    <script src="live_tracking.js?v=20261130_p2_v24"></script>
     <style>
         .ps-tooltip-badge {
             background-color: rgba(255, 255, 255, 0.96);
@@ -566,10 +568,20 @@
                         <span class="text-slate-300">Live Active: <strong id="live-party-active-count" class="text-emerald-300">0</strong> / <span id="live-forces-active-total">191</span></span>
                     </div>
 
+                    <button type="button" onclick="openSelectiveOfficerMessageModal()" id="btn-selective-msg" class="relative px-2 py-0.5 rounded text-xs font-bold bg-violet-600 hover:bg-violet-500 text-white transition flex items-center gap-1.5 shadow-sm cursor-pointer" title="Send targeted message/orders to selected officers">
+                        <i class="fa-solid fa-paper-plane text-amber-300"></i>
+                        <span>Send Msg</span>
+                    </button>
+
                     <button type="button" onclick="openOfficerMessagesModal()" id="btn-officer-messages" class="relative px-2 py-0.5 rounded text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition flex items-center gap-1.5 shadow-sm cursor-pointer" title="View messages sent by Officers to Control Room">
                         <i class="fa-solid fa-bell text-amber-300" id="icon-msg-bell"></i>
                         <span>Messages</span>
                         <span id="live-msg-badge" class="px-1.5 py-0.2 rounded-full text-[10px] font-black bg-slate-600 text-slate-200 shadow-xs">0</span>
+                    </button>
+
+                    <button type="button" onclick="openExcelImportModal()" id="btn-import-excel" class="px-2 py-0.5 rounded text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center gap-1.5 shadow-sm cursor-pointer" title="Directly Import Polling Stations & Live Forces Excel Files">
+                        <i class="fa-solid fa-file-arrow-up text-yellow-300"></i>
+                        <span>Import Excel</span>
                     </button>
 
                     <button type="button" onclick="exportLiveOfficersToExcel()" id="btn-export-live-officers" class="px-2 py-0.5 rounded text-xs font-bold bg-teal-600 hover:bg-teal-500 text-white transition flex items-center gap-1 shadow-sm cursor-pointer" title="Export Online & Offline Officers Live Status List to Excel">
@@ -612,10 +624,16 @@
                             <i class="fa-solid fa-eye-slash text-slate-500 mr-1"></i> Hide PS Pins (0)
                         </button>
                     </div>
-                    <button type="button" onclick="toggleLiveMapFilterBar()" id="btn-live-filter-toggle" class="px-3 py-1 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 flex items-center gap-1.5 transition shadow-2xs cursor-pointer" title="Hide or Unhide Filter Controls">
-                        <i class="fa-solid fa-eye-slash text-slate-500" id="icon-live-filter-toggle"></i>
-                        <span id="txt-live-filter-toggle">Hide / Unhide</span>
-                    </button>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="toggleDistanceMeasurementMode()" id="btn-measure-tool" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-900 border border-amber-600 flex items-center gap-1.5 transition shadow-sm cursor-pointer" title="Measure distance between any live officer and polling station (Normal, Sensitive, Hyper Sensitive)">
+                            <i class="fa-solid fa-ruler-combined"></i>
+                            <span id="txt-measure-tool">Measure Distance</span>
+                        </button>
+                        <button type="button" onclick="toggleLiveMapFilterBar()" id="btn-live-filter-toggle" class="px-3 py-1 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 flex items-center gap-1.5 transition shadow-2xs cursor-pointer" title="Hide or Unhide Filter Controls">
+                            <i class="fa-solid fa-eye-slash text-slate-500" id="icon-live-filter-toggle"></i>
+                            <span id="txt-live-filter-toggle">Hide / Unhide</span>
+                        </button>
+                    </div>
                 </div>
                 <div id="live-filter-row-inputs" class="flex flex-nowrap items-end gap-1.5 pb-1 relative overflow-x-auto whitespace-nowrap">
                     <!-- Mandal Filter -->
@@ -720,6 +738,20 @@
                 <div id="live-map-canvas" class="w-full h-full"></div>
                 <!-- Floating Real-time Officer SOS / Alert Toast -->
                 <div id="live-officer-alert-toast" class="hidden absolute top-4 left-1/2 -translate-x-1/2 z-[2000] max-w-lg w-[94%] sm:w-auto min-w-[340px] bg-slate-950/95 text-white p-3.5 rounded-xl shadow-2xl border-2 border-rose-500 backdrop-blur-md transition-all duration-300"></div>
+                <!-- Floating Distance Measurement Instructions Banner -->
+                <div id="map-measure-instructions-banner" class="hidden absolute top-4 left-1/2 -translate-x-1/2 z-[2000] bg-slate-950/95 text-amber-300 font-bold px-4 py-2 rounded-xl shadow-2xl border-2 border-amber-400 text-xs text-center backdrop-blur-md flex items-center gap-2">
+                    <i class="fa-solid fa-ruler-combined text-amber-400 animate-pulse"></i>
+                    <span id="txt-measure-banner">📍 Click Point 1 (Live Officer or Polling Station), then click Point 2 to measure distance!</span>
+                    <button type="button" onclick="toggleDistanceMeasurementMode()" class="ml-2 text-rose-400 hover:text-rose-300 text-xs font-bold underline cursor-pointer">Cancel</button>
+                </div>
+                <!-- Floating Distance Result Summary Card on Map -->
+                <div id="map-distance-result-card" class="hidden absolute bottom-6 left-4 z-[1000] bg-slate-900/95 text-white p-3 rounded-xl shadow-2xl border-2 border-amber-500/80 backdrop-blur-md text-xs max-w-sm space-y-1.5 transition-all">
+                    <div class="flex items-center justify-between border-b border-slate-700 pb-1">
+                        <span class="font-bold text-amber-300 text-xs flex items-center gap-1.5"><i class="fa-solid fa-ruler-combined"></i> Distance Measurement</span>
+                        <button type="button" onclick="window.clearDistanceMeasurement()" class="text-slate-400 hover:text-rose-400 text-xs cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                    <div id="distance-card-content" class="text-[11.5px] leading-relaxed text-slate-200"></div>
+                </div>
                 <!-- Floating Full Screen Control Button directly on map canvas -->
                 <button type="button" onclick="toggleLiveMapFullscreen()" id="btn-live-fullscreen-map" class="absolute top-3 right-3 z-[1000] bg-white/95 hover:bg-white text-slate-800 font-bold px-3 py-1.5 rounded-lg shadow-lg border border-slate-300 flex items-center gap-1.5 text-xs transition cursor-pointer backdrop-blur-xs hover:shadow-xl" title="Click to view full screen map">
                     <i class="fa-solid fa-expand text-indigo-600 text-sm" id="icon-live-fullscreen-map"></i>
@@ -1167,6 +1199,325 @@
             <!-- Scrollable Routes List -->
             <div id="routes-modal-list" class="flex-1 overflow-y-auto p-3 space-y-2.5">
                 <!-- Populated dynamically -->
+            </div>
+        </div>
+    </div>
+    <!-- ================= SELECTIVE OFFICER MESSAGING MODAL ================= -->
+    <div id="selective-officer-message-modal" class="hidden fixed inset-0 z-[2800] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-300 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <!-- Modal Header -->
+            <div class="bg-gradient-to-r from-violet-950 via-slate-900 to-indigo-950 text-white p-4 flex items-center justify-between border-b border-slate-800">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-violet-600/30 border border-violet-500/40 flex items-center justify-center text-violet-400 text-lg shadow-inner">
+                        <i class="fa-solid fa-paper-plane text-amber-300"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h3 class="text-base font-black text-white leading-tight">Send Message to Officers / అధికారులకు సమాచారం</h3>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-500/20 text-violet-300 border border-violet-500/40">
+                                Selective Broadcast
+                            </span>
+                        </div>
+                        <div class="text-xs text-slate-400 mt-0.5">Select specific officers to broadcast instructions or emergency orders directly to their NETRA app</div>
+                    </div>
+                </div>
+                <button type="button" onclick="closeSelectiveOfficerMessageModal()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition cursor-pointer text-base">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body: Split into Left (Officer Selector) & Right (Message Composer) -->
+            <div class="flex-1 flex flex-col md:flex-row overflow-hidden divide-y md:divide-y-0 md:divide-x divide-slate-200 bg-slate-50">
+                
+                <!-- Left Panel: Officer Filter & List -->
+                <div class="w-full md:w-1/2 flex flex-col overflow-hidden p-3 space-y-2">
+                    <!-- Search & Quick Filters -->
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                        <input type="text" id="sel-msg-search" oninput="renderSelectiveOfficerList()" placeholder="Search officer, rank, mandal, or phone..." class="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-violet-500 bg-white">
+                    </div>
+
+                    <!-- Category Pills Filter -->
+                    <div class="flex items-center gap-1 overflow-x-auto pb-1 text-[11px] whitespace-nowrap">
+                        <button type="button" onclick="setSelMsgCategoryFilter('ALL')" id="sel-pill-cat-all" class="px-2 py-0.5 rounded-md font-bold bg-violet-600 text-white shadow-xs cursor-pointer">All</button>
+                        <button type="button" onclick="setSelMsgCategoryFilter('ONLINE')" id="sel-pill-cat-online" class="px-2 py-0.5 rounded-md font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 cursor-pointer"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping inline-block mr-0.5"></span> Online</button>
+                        <button type="button" onclick="setSelMsgCategoryFilter('RM')" id="sel-pill-cat-rm" class="px-2 py-0.5 rounded-md font-bold bg-blue-100 text-blue-800 border border-blue-200 cursor-pointer">RM</button>
+                        <button type="button" onclick="setSelMsgCategoryFilter('SF')" id="sel-pill-cat-sf" class="px-2 py-0.5 rounded-md font-bold bg-rose-100 text-rose-800 border border-rose-200 cursor-pointer">SF</button>
+                        <button type="button" onclick="setSelMsgCategoryFilter('SSF')" id="sel-pill-cat-ssf" class="px-2 py-0.5 rounded-md font-bold bg-purple-100 text-purple-800 border border-purple-200 cursor-pointer">SSF</button>
+                        <button type="button" onclick="setSelMsgCategoryFilter('QRT')" id="sel-pill-cat-qrt" class="px-2 py-0.5 rounded-md font-bold bg-amber-100 text-amber-800 border border-amber-200 cursor-pointer">QRT</button>
+                        <button type="button" onclick="setSelMsgCategoryFilter('STATIC')" id="sel-pill-cat-static" class="px-2 py-0.5 rounded-md font-bold bg-cyan-100 text-cyan-800 border border-cyan-200 cursor-pointer">Static</button>
+                    </div>
+
+                    <!-- Select All / Deselect All Toolbar -->
+                    <div class="flex items-center justify-between text-xs bg-white p-2 rounded border border-slate-200">
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer font-bold text-slate-700 select-none">
+                            <input type="checkbox" id="sel-msg-check-all" onchange="toggleSelectAllOfficersForMessage(this.checked)" class="w-4 h-4 rounded text-violet-600 focus:ring-0 cursor-pointer">
+                            <span>Select All (<span id="sel-msg-visible-count">0</span>)</span>
+                        </label>
+                        <span class="text-xs font-bold text-violet-700 bg-violet-50 px-2 py-0.5 rounded border border-violet-200">
+                            Selected: <strong id="sel-msg-selected-count">0</strong>
+                        </span>
+                    </div>
+
+                    <!-- Scrollable Officer Cards List -->
+                    <div id="sel-msg-officer-list" class="flex-1 overflow-y-auto space-y-1.5 pr-1 max-h-[46vh]">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+
+                <!-- Right Panel: Message Composer -->
+                <div class="w-full md:w-1/2 flex flex-col p-4 space-y-3 bg-white">
+                    <!-- Target Summary -->
+                    <div class="bg-violet-50 border border-violet-200 rounded-lg p-2.5">
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-violet-800 mb-1 flex items-center justify-between">
+                            <span><i class="fa-solid fa-users text-violet-600 mr-1"></i> RECIPIENTS / ఎంపిక చేసిన అధికారులు:</span>
+                            <span id="sel-msg-recipients-badge" class="font-mono bg-violet-600 text-white px-1.5 py-0.2 rounded text-[10px]">0 Selected</span>
+                        </div>
+                        <div id="sel-msg-recipients-preview" class="text-xs font-medium text-slate-700 line-clamp-2">
+                            No officers selected yet. Check boxes on the left to select recipients.
+                        </div>
+                    </div>
+
+                    <!-- Priority Selector -->
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">Message Priority / ప్రాధాన్యత:</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 bg-slate-50 cursor-pointer hover:bg-slate-100 transition">
+                                <input type="radio" name="sel_msg_priority" value="NORMAL" checked class="text-violet-600 focus:ring-0">
+                                <div>
+                                    <div class="text-xs font-bold text-slate-800">Normal</div>
+                                    <div class="text-[10px] text-slate-500">Standard message</div>
+                                </div>
+                            </label>
+                            <label class="flex items-center gap-2 p-2 rounded-lg border border-rose-300 bg-rose-50 cursor-pointer hover:bg-rose-100 transition">
+                                <input type="radio" name="sel_msg_priority" value="URGENT" class="text-rose-600 focus:ring-0">
+                                <div>
+                                    <div class="text-xs font-bold text-rose-800 flex items-center gap-1"><i class="fa-solid fa-triangle-exclamation text-rose-600"></i> URGENT</div>
+                                    <div class="text-[10px] text-rose-600">Plays Siren on mobile</div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Quick Templates -->
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">Quick Presets / తక్షణ సందేశాలు:</label>
+                        <div class="grid grid-cols-1 gap-1 text-[11px]">
+                            <button type="button" onclick="setSelMsgTemplate('దయచేసి వెంటనే మీ NETRA APK లో లైవ్ లొకేషన్ షేర్ చేయండి.')" class="text-left px-2 py-1.5 rounded bg-slate-50 hover:bg-violet-50 text-slate-700 hover:text-violet-900 border border-slate-200 transition cursor-pointer">
+                                📍 దయచేసి వెంటనే NETRA లో లైవ్ లొకేషన్ షేర్ చేయండి
+                            </button>
+                            <button type="button" onclick="setSelMsgTemplate('అత్యవసర బందోబస్తు - వెంటనే పోలింగ్ స్టేషన్‌కు చేరుకోండి.')" class="text-left px-2 py-1.5 rounded bg-rose-50/60 hover:bg-rose-100 text-rose-900 border border-rose-200 transition cursor-pointer">
+                                🚨 అత్యవసర బందోబస్తు - వెంటనే పోలింగ్ స్టేషన్‌కు చేరుకోండి
+                            </button>
+                            <button type="button" onclick="setSelMsgTemplate('మీ రూట్ పరిధిలో పెట్రోలింగ్ ముమ్మరం చేయండి.')" class="text-left px-2 py-1.5 rounded bg-slate-50 hover:bg-violet-50 text-slate-700 hover:text-violet-900 border border-slate-200 transition cursor-pointer">
+                                🛡️ మీ రూట్ పరిధిలో పెట్రోలింగ్ ముమ్మరం చేయండి
+                            </button>
+                            <button type="button" onclick="setSelMsgTemplate('కంట్రోల్ రూమ్‌ను తక్షణమే సంప్రదించండి.')" class="text-left px-2 py-1.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 transition cursor-pointer">
+                                📞 కంట్రోల్ రూమ్‌ను తక్షణమే సంప్రదించండి
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Message Textarea -->
+                    <div class="flex-1 flex flex-col">
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">Message Text / సందేశం:</label>
+                        <textarea id="sel-msg-textarea" rows="4" placeholder="ఇక్కడ మీ ఆదేశాలను లేదా సూచనలను టైప్ చేయండి..." class="w-full flex-1 bg-white border border-slate-300 rounded-lg p-2.5 text-xs font-medium focus:ring-2 focus:ring-violet-500 resize-none"></textarea>
+                    </div>
+
+                    <!-- Action Button -->
+                    <button type="button" onclick="sendSelectiveOfficerMessage()" id="btn-send-sel-msg" class="w-full py-2.5 px-4 rounded-xl font-bold text-xs bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white shadow-lg flex items-center justify-center gap-2 cursor-pointer transition">
+                        <i class="fa-solid fa-paper-plane text-amber-300"></i>
+                        <span>Send Message to Selected Officers</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= EXCEL DATA DIRECT IMPORT MODAL ================= -->
+    <div id="excel-import-modal" class="hidden fixed inset-0 z-[2800] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-300 w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <!-- Modal Header -->
+            <div class="bg-gradient-to-r from-emerald-950 via-slate-900 to-teal-950 text-white p-4 flex items-center justify-between border-b border-slate-800">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-600/30 border border-emerald-500/40 flex items-center justify-center text-emerald-400 text-lg shadow-inner">
+                        <i class="fa-solid fa-file-excel text-yellow-300"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h3 class="text-base font-black text-white leading-tight">Direct Excel Data Import / ఎక్సెల్ డేటా దిగుమతి</h3>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                                Dynamic Live Sync
+                            </span>
+                        </div>
+                        <div class="text-xs text-slate-400 mt-0.5">Directly upload Polling Stations & Live Police Forces Excel sheets to dynamically update Dashboard & Maps</div>
+                    </div>
+                </div>
+                <button type="button" onclick="closeExcelImportModal()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition cursor-pointer text-base">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Tab Switcher -->
+            <div class="flex items-center border-b border-slate-200 bg-slate-100 p-1.5 gap-1.5 text-xs font-bold">
+                <button type="button" onclick="switchExcelImportTab('stations')" id="tab-btn-imp-stations" class="flex-1 py-2 px-3 rounded-lg bg-white text-emerald-800 shadow-sm border border-slate-200 flex items-center justify-center gap-1.5 transition cursor-pointer">
+                    <i class="fa-solid fa-school-flag text-emerald-600"></i>
+                    <span>1. Polling Stations & Dashboard</span>
+                </button>
+                <button type="button" onclick="switchExcelImportTab('forces')" id="tab-btn-imp-forces" class="flex-1 py-2 px-3 rounded-lg text-slate-600 hover:bg-slate-200 flex items-center justify-center gap-1.5 transition cursor-pointer">
+                    <i class="fa-solid fa-shield-halved text-rose-600"></i>
+                    <span>2. Live Police Forces</span>
+                </button>
+            </div>
+
+            <!-- Modal Body Container -->
+            <div class="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50">
+                
+                <!-- Tab Pane 1: Polling Stations -->
+                <div id="tab-pane-imp-stations" class="space-y-3">
+                    <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-900 leading-relaxed space-y-1">
+                        <div class="font-bold text-blue-950 flex items-center gap-1.5">
+                            <i class="fa-solid fa-circle-info text-blue-600"></i>
+                            <span>పోలింగ్ కేంద్రాలు & డాష్‌బోర్డ్ రిపోర్ట్ ఫైల్:</span>
+                        </div>
+                        <div>ఈ ఫైల్ ద్వారా పోలింగ్ కేంద్రాల పేర్లు, కేటగిరీ (Normal, Sensitive, Critical, Hyper Sensitive), అక్షాంశాలు/రేఖాంశాలు (GPS Lat/Lng), ఓటర్ల సంఖ్య మరియు పోలీస్ స్టేషన్ రూట్ వివరాలు అప్‌డేట్ అవుతాయి.</div>
+                        <div class="pt-1.5 flex items-center gap-2">
+                            <a href="templates/1_Polling_Stations_Template.xlsx" download="1_Polling_Stations_Template.xlsx" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-bold shadow-sm transition">
+                                <i class="fa-solid fa-download"></i> Download 1_Polling_Stations_Template.xlsx
+                            </a>
+                            <span class="text-[10px] text-slate-500">(నమూనా ఫార్మాట్ డౌన్‌లోడ్ చేసుకోండి)</span>
+                        </div>
+                    </div>
+
+                    <!-- File Drop / Upload Box -->
+                    <div class="border-2 border-dashed border-slate-300 hover:border-emerald-500 rounded-2xl p-6 bg-white text-center space-y-2 transition cursor-pointer" onclick="document.getElementById('file-input-imp-stations').click()">
+                        <input type="file" id="file-input-imp-stations" accept=".xlsx, .xls" class="hidden" onchange="previewStationsExcelFile(this)">
+                        <div class="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto text-xl shadow-inner">
+                            <i class="fa-solid fa-file-arrow-up"></i>
+                        </div>
+                        <div class="text-sm font-bold text-slate-800">
+                            ఇక్కడ మీ Polling Stations ఎక్సెల్ ఫైల్ (.xlsx) ఎంచుకోండి
+                        </div>
+                        <div class="text-xs text-slate-500">
+                            (ఉదా: <code>1. GP Election Phase-2-2026 on 28-11-2026.xlsx</code> లేదా పైన ఉన్న టెంప్లేట్)
+                        </div>
+                    </div>
+
+                    <!-- Preview Container -->
+                    <div id="preview-imp-stations" class="hidden bg-white p-3.5 rounded-xl border border-slate-200 space-y-3">
+                        <div class="flex items-center justify-between border-b pb-2">
+                            <div>
+                                <span class="font-bold text-slate-900 text-xs" id="lbl-stations-file-name">filename.xlsx</span>
+                                <span class="text-[10px] text-slate-500 ml-1" id="lbl-stations-file-size">0 KB</span>
+                            </div>
+                            <span class="bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded text-xs" id="lbl-stations-count">0 Stations Found</span>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
+                            <div class="p-2 bg-emerald-50 border border-emerald-200 rounded-lg">
+                                <div class="text-[10px] text-emerald-700 font-bold">NORMAL</div>
+                                <div class="text-base font-black text-emerald-900" id="prev-stat-normal">0</div>
+                            </div>
+                            <div class="p-2 bg-amber-50 border border-amber-200 rounded-lg">
+                                <div class="text-[10px] text-amber-700 font-bold">SENSITIVE</div>
+                                <div class="text-base font-black text-amber-900" id="prev-stat-sensitive">0</div>
+                            </div>
+                            <div class="p-2 bg-orange-50 border border-orange-200 rounded-lg">
+                                <div class="text-[10px] text-orange-700 font-bold">CRITICAL</div>
+                                <div class="text-base font-black text-orange-900" id="prev-stat-critical">0</div>
+                            </div>
+                            <div class="p-2 bg-rose-50 border border-rose-200 rounded-lg">
+                                <div class="text-[10px] text-rose-700 font-bold">HYPER SENS.</div>
+                                <div class="text-base font-black text-rose-900" id="prev-stat-hyper">0</div>
+                            </div>
+                        </div>
+                        <button type="button" onclick="confirmImportStationsData()" class="w-full py-2.5 px-4 rounded-xl font-bold text-xs bg-emerald-600 hover:bg-emerald-500 text-white shadow-md flex items-center justify-center gap-2 cursor-pointer transition">
+                            <i class="fa-solid fa-check"></i>
+                            <span>Confirm & Update Polling Stations Dataset</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tab Pane 2: Live Police Forces -->
+                <div id="tab-pane-imp-forces" class="hidden space-y-3">
+                    <div class="bg-rose-50 border border-rose-200 rounded-xl p-3 text-xs text-rose-900 leading-relaxed space-y-1">
+                        <div class="font-bold text-rose-950 flex items-center gap-1.5">
+                            <i class="fa-solid fa-circle-info text-rose-600"></i>
+                            <span>లైవ్ పోలీస్ ఫోర్సెస్ ఎక్సెల్ ఫైల్:</span>
+                        </div>
+                        <div>ఈ ఫైల్ ద్వారా మొబైల్ పోలీస్ పార్టీలు (Routes 1-128, Striking Forces, Special Striking Forces, QRT, Reserve, Static) వారి వివరాలు మరియు ఫోన్ నంబర్లు నేరుగా లైవ్ మ్యాప్‌లోకి లోడ్ అవుతాయి.</div>
+                        <div class="pt-1.5 flex items-center gap-2">
+                            <a href="templates/2_Live_Forces_Template.xlsx" download="2_Live_Forces_Template.xlsx" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white rounded-lg font-bold shadow-sm transition">
+                                <i class="fa-solid fa-download"></i> Download 2_Live_Forces_Template.xlsx
+                            </a>
+                            <span class="text-[10px] text-slate-500">(నమూనా ఫార్మాట్ డౌన్‌లోడ్ చేసుకోండి)</span>
+                        </div>
+                    </div>
+
+                    <!-- File Drop / Upload Box -->
+                    <div class="border-2 border-dashed border-slate-300 hover:border-rose-500 rounded-2xl p-6 bg-white text-center space-y-2 transition cursor-pointer" onclick="document.getElementById('file-input-imp-forces').click()">
+                        <input type="file" id="file-input-imp-forces" accept=".xlsx, .xls" class="hidden" onchange="previewForcesExcelFile(this)">
+                        <div class="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto text-xl shadow-inner">
+                            <i class="fa-solid fa-shield-halved"></i>
+                        </div>
+                        <div class="text-sm font-bold text-slate-800">
+                            ఇక్కడ మీ Live Forces ఎక్సెల్ ఫైల్ (.xlsx) ఎంచుకోండి
+                        </div>
+                        <div class="text-xs text-slate-500">
+                            (ఉదా: <code>2. Force - GP Election Phase-2-2026 on 28-11-2026.xlsx</code> లేదా పైన ఉన్న టెంప్లేట్)
+                        </div>
+                    </div>
+
+                    <!-- Preview Container -->
+                    <div id="preview-imp-forces" class="hidden bg-white p-3.5 rounded-xl border border-slate-200 space-y-3">
+                        <div class="flex items-center justify-between border-b pb-2">
+                            <div>
+                                <span class="font-bold text-slate-900 text-xs" id="lbl-forces-file-name">filename.xlsx</span>
+                                <span class="text-[10px] text-slate-500 ml-1" id="lbl-forces-file-size">0 KB</span>
+                            </div>
+                            <span class="bg-rose-100 text-rose-800 font-bold px-2 py-0.5 rounded text-xs" id="lbl-forces-count">0 Force Units Found</span>
+                        </div>
+                        <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 text-center text-xs">
+                            <div class="p-2 bg-blue-50 border border-blue-200 rounded-lg">
+                                <div class="text-[9.5px] text-blue-700 font-bold">RM</div>
+                                <div class="text-sm font-black text-blue-900" id="prev-force-rm">0</div>
+                            </div>
+                            <div class="p-2 bg-rose-50 border border-rose-200 rounded-lg">
+                                <div class="text-[9.5px] text-rose-700 font-bold">SF</div>
+                                <div class="text-sm font-black text-rose-900" id="prev-force-sf">0</div>
+                            </div>
+                            <div class="p-2 bg-purple-50 border border-purple-200 rounded-lg">
+                                <div class="text-[9.5px] text-purple-700 font-bold">SSF</div>
+                                <div class="text-sm font-black text-purple-900" id="prev-force-ssf">0</div>
+                            </div>
+                            <div class="p-2 bg-amber-50 border border-amber-200 rounded-lg">
+                                <div class="text-[9.5px] text-amber-700 font-bold">QRT</div>
+                                <div class="text-sm font-black text-amber-900" id="prev-force-qrt">0</div>
+                            </div>
+                            <div class="p-2 bg-emerald-50 border border-emerald-200 rounded-lg">
+                                <div class="text-[9.5px] text-emerald-700 font-bold">Reserve</div>
+                                <div class="text-sm font-black text-emerald-900" id="prev-force-reserve">0</div>
+                            </div>
+                            <div class="p-2 bg-cyan-50 border border-cyan-200 rounded-lg">
+                                <div class="text-[9.5px] text-cyan-700 font-bold">Static</div>
+                                <div class="text-sm font-black text-cyan-900" id="prev-force-static">0</div>
+                            </div>
+                        </div>
+                        <button type="button" onclick="confirmImportForcesData()" class="w-full py-2.5 px-4 rounded-xl font-bold text-xs bg-rose-600 hover:bg-rose-500 text-white shadow-md flex items-center justify-center gap-2 cursor-pointer transition">
+                            <i class="fa-solid fa-check"></i>
+                            <span>Confirm & Update Live Police Forces Dataset</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="bg-slate-100 p-3 border-t border-slate-200 flex items-center justify-between">
+                <button type="button" onclick="resetToOfficialDefaultDatasets()" class="text-xs font-bold text-rose-600 hover:text-rose-800 flex items-center gap-1 cursor-pointer">
+                    <i class="fa-solid fa-arrows-rotate"></i> Revert to Official Phase-2 Defaults
+                </button>
+                <button type="button" onclick="closeExcelImportModal()" class="px-4 py-1.5 rounded-lg text-xs font-bold bg-slate-200 hover:bg-slate-300 text-slate-800 transition cursor-pointer">
+                    Close
+                </button>
             </div>
         </div>
     </div>
@@ -2308,6 +2659,41 @@
                             </div>
                         </div>
                     </div>
+                    <!-- Nearest Live Police Forces Proximity & Connect Line -->
+                    ${(function() {
+                        if (typeof getNearestLiveOfficersToPoint !== 'function' || isNaN(lat) || isNaN(lng)) return '';
+                        const nearestOfficers = getNearestLiveOfficersToPoint(lat, lng, 3);
+                        if (!nearestOfficers.length) return '';
+                        const stName = (station.polling_station_location || 'Station').replace(/'/g, "\\'");
+                        const stCat = (station.categorization || 'NORMAL').replace(/'/g, "\\'");
+                        return `
+                        <div class="bg-indigo-50/80 border border-indigo-200 rounded p-2 mb-2 text-xs shadow-xs">
+                            <div class="flex items-center justify-between text-[10px] font-bold text-indigo-900 border-b border-indigo-200 pb-1 mb-1">
+                                <span><i class="fa-solid fa-shield-halved text-indigo-600 mr-1"></i> NEAREST LIVE POLICE FORCES</span>
+                                <span class="text-emerald-700 font-bold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping inline-block mr-1"></span>ONLINE</span>
+                            </div>
+                            <div class="space-y-1">
+                                ${nearestOfficers.map(item => {
+                                    const u = item.unit;
+                                    const uTitle = (u.unitName || item.key || 'Police Force').replace(/'/g, "\\'");
+                                    const uCat = (u.catKey || 'POLICE').replace(/'/g, "\\'");
+                                    return `
+                                    <div class="flex items-center justify-between gap-1 text-[11px] bg-white p-1.5 rounded border border-indigo-100">
+                                        <div class="truncate flex-1">
+                                            <div class="font-bold text-slate-900 truncate">${u.unitName || item.key}</div>
+                                            <div class="text-[9.5px] text-slate-600">${u.officer || u.mandal || ''} ${u.phone ? `(${u.phone})` : ''}</div>
+                                        </div>
+                                        <div class="text-right shrink-0">
+                                            <div class="font-mono font-bold text-purple-700 text-[11px]">${item.distKm.toFixed(2)} KM</div>
+                                            <button type="button" onclick="drawDistanceBetween(${lat}, ${lng}, '${stName}', ${u.lat}, ${u.lng}, '${uTitle}', '${stCat}', '${uCat}')" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500 hover:bg-amber-400 text-slate-900 border border-amber-600 shadow-2xs cursor-pointer flex items-center gap-0.5 mt-0.5" title="Draw line & measure distance">
+                                                <i class="fa-solid fa-ruler-combined text-[9px]"></i> Connect
+                                            </button>
+                                        </div>
+                                    </div>`;
+                                }).join('')}
+                            </div>
+                        </div>`;
+                    })()}
                     <!-- Details Toolbar with count & Hide/Show button -->
                     <div class="flex items-center justify-between px-1.5 py-1 mb-1.5 bg-slate-100 rounded border border-slate-200 text-[11px]">
                         <div class="flex items-center gap-1">

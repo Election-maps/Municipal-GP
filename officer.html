@@ -4467,9 +4467,19 @@
   window.handleIncomingControlReply = function(payload) {
     if (!payload || !payload.replyMessage) return;
 
-    if (payload.unitId && currentSelectedUnit && payload.unitId !== currentSelectedUnit.id && payload.unitId !== 'ALL') {
-      return;
-    }
+    const myUnitId = currentSelectedUnit ? (currentSelectedUnit.id || currentSelectedUnit.unitId) : '';
+    const myPhone = currentLoggedInOfficer && currentLoggedInOfficer.phone ? normalizePhone(currentLoggedInOfficer.phone) : (currentSelectedUnit && currentSelectedUnit.phone ? normalizePhone(currentSelectedUnit.phone) : '');
+
+    let isTarget = false;
+    if (!payload.unitId || payload.unitId === 'ALL') isTarget = true;
+    if (payload.unitId && myUnitId && (payload.unitId === myUnitId || payload.unitId === 'ALL')) isTarget = true;
+    if (Array.isArray(payload.unitIds) && myUnitId && (payload.unitIds.includes(myUnitId) || payload.unitIds.includes('ALL'))) isTarget = true;
+    if (Array.isArray(payload.phones) && myPhone && payload.phones.some(p => {
+      const cp = normalizePhone(p);
+      return cp === myPhone || myPhone.endsWith(cp.slice(-10)) || cp.endsWith(myPhone.slice(-10));
+    })) isTarget = true;
+
+    if (!isTarget) return;
 
     playControlReplySiren();
 
@@ -4481,7 +4491,8 @@
     const msgEl = document.getElementById('popup-reply-msg');
     const timeEl = document.getElementById('popup-reply-time');
     if (popup && msgEl) {
-      msgEl.innerText = `"${payload.replyMessage}"`;
+      const urgentBadge = payload.isUrgent ? '<div style="background:#ef4444; color:white; font-size:10px; font-weight:800; padding:2px 8px; border-radius:4px; display:inline-flex; align-items:center; gap:4px; margin-bottom:6px;"><i class="fa-solid fa-triangle-exclamation"></i> అత్యవసర ఆదేశం (URGENT)</div><br>' : '';
+      msgEl.innerHTML = urgentBadge + `"${escapeHtml(payload.replyMessage)}"`;
       if (timeEl) timeEl.innerText = new Date(payload.timestamp || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       popup.style.display = 'flex';
     }
