@@ -16,6 +16,24 @@ window.selectedLiveCategories = {
     'STATIC': true
 };
 window.liveMqttClient = null;
+// Immediately clean up expired/offline units from cache
+try {
+    const cachedStr = localStorage.getItem('gp_live_units_cache');
+    if (cachedStr) {
+        const cached = JSON.parse(cachedStr);
+        const now = Date.now();
+        const cleaned = {};
+        for (const k in cached) {
+            let t = Number(cached[k].lastUpdated || cached[k].timestamp || 0);
+            if (t > 0 && t < 1e11) t *= 1000;
+            if (t > 0 && (now - t) <= LIVE_UNIT_EXPIRY_MS) {
+                cleaned[k] = cached[k];
+            }
+        }
+        localStorage.setItem('gp_live_units_cache', JSON.stringify(cleaned));
+    }
+} catch(e) {}
+
 
 // Load user-imported custom forces from LocalStorage if available
 try {
@@ -35,7 +53,7 @@ try {
 const LIVE_MQTT_BROKER = 'wss://broker.emqx.io:8084/mqtt';
 const LIVE_ROOM_CODE = 'SrikakulamPolice';
 const liveUserId = 'control_room_gp_' + Math.random().toString(36).substring(2, 9);
-const LIVE_UNIT_EXPIRY_MS = 2 * 60 * 60 * 1000; // 2 hours active threshold for live field units (rejects stale packets from yesterday)
+const LIVE_UNIT_EXPIRY_MS = 10 * 60 * 1000; // 10 minutes active threshold - offline units are strictly NOT shown on the live route map
 
 // Forces metadata lookup from route_mobiles_data.js (Strictly 170 Units from Routes, SF, SSF, QRTs, Reserve Parties, Static - M & GP 2511-14.xlsx)
 function getPartyUnitMeta(unitId, phone) {
@@ -687,8 +705,19 @@ function updateLivePartyUnitOnMap(key, data) {
     const accuracy = parseFloat(data.accuracy || 10);
     const now = Date.now();
     let rawTime = Number(data.lastUpdated || data.timestamp || now);
+    if (rawTime > 0 && rawTime < 1e11) rawTime *= 1000;
     if (isNaN(rawTime) || rawTime <= 0 || rawTime > now + 60000) {
         rawTime = now;
+    }
+
+    // STRICT OFFLINE CHECK: If unit packet has expired (> 10 mins), it is OFFLINE!
+    // Offline units are strictly excluded from the Live Route Map.
+    if (rawTime > 0 && (now - rawTime) > LIVE_UNIT_EXPIRY_MS) {
+        if (window.livePartyMarkers && (window.livePartyMarkers[effectiveKey] || window.livePartyMarkers[key])) {
+            removeLivePartyUnit(effectiveKey);
+            if (effectiveKey !== key) removeLivePartyUnit(key);
+        }
+        return;
     }
     const lastUpdated = rawTime;
 
@@ -738,7 +767,7 @@ function updateLivePartyUnitOnMap(key, data) {
         marker.bindPopup(function() { return buildLivePartyPopupHtml(effectiveKey, unit, meta); }, { maxWidth: 350, minWidth: 260 });
         window.livePartyMarkers[effectiveKey] = unit;
 
-        if (shouldShowLivePartyUnit(catKey)) {
+        if (shouldShowLivePartyUnit(catKey, unit)) {
             window.livePartyMarkersGroup.addLayer(marker);
             window.livePartyMarkersGroup.addLayer(circle);
         }
@@ -771,7 +800,7 @@ function updateLivePartyUnitOnMap(key, data) {
         }
 
         // Ensure layer is displayed on map if active
-        if (shouldShowLivePartyUnit(catKey)) {
+        if (shouldShowLivePartyUnit(catKey, unit)) {
             if (!window.livePartyMarkersGroup.hasLayer(unit.marker)) window.livePartyMarkersGroup.addLayer(unit.marker);
             if (!window.livePartyMarkersGroup.hasLayer(unit.circle)) window.livePartyMarkersGroup.addLayer(unit.circle);
         } else {
@@ -872,10 +901,9 @@ function createLivePoliceMarkerIcon(catKey, mandal, unitName, isLive, isMoving, 
     const now = Date.now();
     const pktTime = Number(lastUpdated || now);
     const ageSec = Math.max(0, Math.round((now - pktTime) / 1000));
-    const isStale = ageSec > 15 * 60; // older than 15 mins
-    const isVeryOld = ageSec > 45 * 60; // older than 45 mins
-    const dotColor = isVeryOld ? '#94a3b8' : (isStale ? '#f59e0b' : '#10b981');
-    const statusText = isVeryOld ? '(Offline)' : (isStale ? (Math.round(ageSec / 60) + 'm ago') : (isMoving && speedKmh >= 2 ? speedKmh + 'k' : '(Stopped)'));
+    const isStale = ageSec > 5 * 60; // older than 5 mins
+    const dotColor = isStale ? '#f59e0b' : '#10b981';
+    const statusText = isStale ? (Math.round(ageSec / 60) + 'm ago') : (isMoving && speedKmh >= 2 ? speedKmh + 'k' : '(Stopped)');
 
     if (isLive && !isStale && isMoving && speedKmh >= 2) {
         // Directional top-down police cruiser SVG (Compact 28x28)
@@ -1010,11 +1038,19 @@ function buildLivePartyPopupHtml(key, unit, meta) {
             '</div>';
 }
 
-function shouldShowLivePartyUnit(catKey) {
+function shouldShowLivePartyUnit(catKey, unit) {
+    // Exclude offline units: must have updated within LIVE_UNIT_EXPIRY_MS (10 mins)
+    if (unit && unit.lastUpdated) {
+        let lastTime = Number(unit.lastUpdated || 0);
+        if (lastTime > 0 && lastTime < 1e11) lastTime *= 1000;
+        if (lastTime > 0 && (Date.now() - lastTime) > LIVE_UNIT_EXPIRY_MS) {
+            return false;
+        }
+    }
     if (!catKey) return true;
     const k = normalizePartyCategoryKey(catKey);
     if (k === 'STATIC') {
-        // Map లో మాత్రము కావాలి: Static units are always shown on the Map unless specifically unticked in the map legend
+        // Map లో మాత్రము కావాలి: Static units are shown on the Map unless specifically unticked in the map legend
         const legCb = document.getElementById('legend-check-party-static');
         if (legCb) return legCb.checked;
         return true;
@@ -1098,12 +1134,18 @@ function syncLivePartyCheckboxInputs() {
 function applyLivePartyCategoryFilter() {
     if (!window.livePartyMarkersGroup) return;
     window.livePartyMarkersGroup.clearLayers();
+    const now = Date.now();
 
     for (const k in window.livePartyMarkers) {
         const u = window.livePartyMarkers[k];
+        let lastTime = Number(u.lastUpdated || 0);
+        if (lastTime > 0 && lastTime < 1e11) lastTime *= 1000;
+        // Strictly exclude offline units from live route map
+        if (lastTime <= 0 || (now - lastTime) > LIVE_UNIT_EXPIRY_MS) {
+            continue;
+        }
         const normKey = normalizePartyCategoryKey(u.catKey);
-        // On Map: All active units (Routes, SF, SSF, QRT, Reserve, Static, etc.) show on map if shouldShowLivePartyUnit
-        if (shouldShowLivePartyUnit(normKey)) {
+        if (shouldShowLivePartyUnit(normKey, u)) {
             if (u.marker) window.livePartyMarkersGroup.addLayer(u.marker);
             if (u.circle) window.livePartyMarkersGroup.addLayer(u.circle);
         }
@@ -1391,7 +1433,7 @@ function pruneStaleLiveUnits() {
 }
 
 if (window._liveUnitsPruneInterval) clearInterval(window._liveUnitsPruneInterval);
-window._liveUnitsPruneInterval = setInterval(pruneStaleLiveUnits, 10000);
+window._liveUnitsPruneInterval = setInterval(pruneStaleLiveUnits, 5000);
 
 // Broadcast active units snapshot to newly connected Control Room clients
 function broadcastActiveUnitsSnapshot() {
