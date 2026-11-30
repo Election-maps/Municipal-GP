@@ -115,7 +115,7 @@ function getOfficialMobileUnitIds() {
     window.ROUTE_MOBILES_DATA.forEach(function(u) {
         if (!u) return;
         const cat = normalizePartyCategoryKey(u.categoryKey);
-        if (['RM', 'SF', 'SSF', 'QRT', 'RESERVE'].includes(cat) && u.id) {
+        if (['RM', 'SF', 'SSF', 'QRT', 'RESERVE', 'STATIC'].includes(cat) && u.id) {
             set.add(u.id);
         }
     });
@@ -2931,8 +2931,8 @@ window.updateLivePartyPillsCount = function() {
         else if (k === 'STATIC') staticCount++;
     });
 
-    // Total strictly counts Routes, SF, SSF, QRT, Reserve combined = 157
-    const total = rm + sf + ssf + qrt + reserve;
+    // Total counts all 6 forces categories (RM, SF, SSF, QRT, Reserve, Static) = 219
+    const total = rm + sf + ssf + qrt + reserve + staticCount;
 
     const elBadge = document.getElementById('live-forces-total-badge');
     if (elBadge) elBadge.innerText = total;

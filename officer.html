@@ -21,7 +21,7 @@
   <!-- MQTT.js library -->
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <!-- Pre-loaded Forces Data (Routes, SF, SSF, QRTs, Reserve Parties) -->
-  <script src="route_mobiles_data.js?v=20261129_p2_v23"></script>
+  <script src="route_mobiles_data.js?v=20261130_p2_v26"></script>
   <!-- Pre-loaded Srikakulam Mandals GeoJSON Boundaries -->
   <script src="srikakulam_mandals.js?v=20261119_v3"></script>
 
@@ -900,7 +900,7 @@
     <!-- Supervisory Category Filter Checkboxes (Routes, SF, SSF, QRT, Reserve, Static) -->
     <div id="sdpo-category-filter-bar" style="display: none; align-items: center; gap: 4px; flex-wrap: wrap; margin: 4px 0 6px 0; font-size: 11px;">
       <label style="background: rgba(30, 41, 59, 0.9); border: 1px solid #475569; border-radius: 5px; padding: 2px 6px; color: #f8fafc; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; user-select: none;">
-        <input type="checkbox" id="sdpo-check-all" checked onchange="toggleAllSdpoCategories(this.checked)" style="cursor: pointer; accent-color: #3b82f6;"> <span id="sdpo-lbl-all">All (191)</span>
+        <input type="checkbox" id="sdpo-check-all" checked onchange="toggleAllSdpoCategories(this.checked)" style="cursor: pointer; accent-color: #3b82f6;"> <span id="sdpo-lbl-all">All (219)</span>
       </label>
       <label style="background: rgba(30, 41, 59, 0.9); border: 1px solid rgba(59, 130, 246, 0.5); border-radius: 5px; padding: 2px 6px; color: #93c5fd; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; user-select: none;">
         <input type="checkbox" id="sdpo-check-rm" value="RM" checked onchange="onSdpoCategoryCheckChange('RM', this.checked)" style="cursor: pointer; accent-color: #3b82f6;"> <span id="sdpo-lbl-rm">🚗 Routes (128)</span>
@@ -1473,6 +1473,7 @@
   };
 
   let sdpoSubordinateMarkers = {}; // key: unitKey -> { marker, lastUpdated, data }
+  const LIVE_UNIT_EXPIRY_MS = 10 * 60 * 1000; // 10 minutes active threshold - strictly identical to Link / Control Room
 
   function getActiveSdpoConfig() {
     // Only return a configuration when an officer is ACTIVELY logged in
@@ -1696,12 +1697,24 @@
 
     let count = 0;
     const catCounts = { 'RM': 0, 'SF': 0, 'SSF': 0, 'QRT': 0, 'RESERVE': 0, 'STATIC': 0 };
+    const now = Date.now();
     for (const key in sdpoSubordinateMarkers) {
       const item = sdpoSubordinateMarkers[key];
+      let lastTime = Number(item.lastUpdated || (item.data && (item.data.lastUpdated || item.data.timestamp)) || 0);
+      if (lastTime > 0 && lastTime < 1e11) lastTime *= 1000;
+      if (lastTime <= 0 || (now - lastTime) > LIVE_UNIT_EXPIRY_MS) continue;
+
       const rawCat = item.catKey || (item.data && (item.data.categoryKey || item.data.catKey || item.data.category)) || 'RM';
       const catKey = normalizePartyCategoryKey(rawCat);
       if (catCounts[catKey] !== undefined) catCounts[catKey]++;
       if (shouldShowSdpoPartyUnit(catKey)) count++;
+    }
+
+    // Include self in active count if actively tracking
+    if (isTracking && currentSelectedUnit) {
+      const myCat = normalizePartyCategoryKey(currentSelectedUnit.categoryKey || currentSelectedUnit.category || 'RM');
+      if (catCounts[myCat] !== undefined) catCounts[myCat]++;
+      if (shouldShowSdpoPartyUnit(myCat)) count++;
     }
 
     const badge = document.getElementById('sdpo-live-count-badge');
@@ -1725,7 +1738,7 @@
     }
 
     const lblAll = document.getElementById('sdpo-lbl-all');
-    if (lblAll) lblAll.innerText = `All (${totalCats.RM + totalCats.SF + totalCats.SSF + totalCats.QRT + totalCats.RESERVE})`;
+    if (lblAll) lblAll.innerText = `All (${totalCats.RM + totalCats.SF + totalCats.SSF + totalCats.QRT + totalCats.RESERVE + totalCats.STATIC})`;
 
     const lblRm = document.getElementById('sdpo-lbl-rm');
     if (lblRm) lblRm.innerText = `🚗 Routes (${totalCats.RM}${catCounts.RM > 0 ? ' • ' + catCounts.RM : ''})`;
@@ -1775,12 +1788,12 @@
       if (!cachedStr) return;
       const cached = JSON.parse(cachedStr);
       const now = Date.now();
-      const LIVE_EXPIRY_MS = 24 * 60 * 60 * 1000; // 24 hours matches duty cycle
+      const LIVE_EXPIRY_MS = LIVE_UNIT_EXPIRY_MS; // 10 minutes strictly matches Link / Dashboard
       for (const k in cached) {
         const u = cached[k];
         let lastTime = Number(u.lastUpdated || u.timestamp || 0);
         if (lastTime > 0 && lastTime < 1e11) lastTime *= 1000;
-        if (lastTime > 0 && (now - lastTime) > LIVE_EXPIRY_MS) continue;
+        if (lastTime <= 0 || (now - lastTime) > LIVE_EXPIRY_MS) continue;
         handleSdpoSubordinateLocationUpdate(u, false);
       }
       updateSdpoActiveOfficerCountUI();
@@ -2049,6 +2062,19 @@
     }
     const unitKey = resolvedUnit.id;
 
+    // STRICT 10-MINUTE FRESHNESS CHECK: Discard stale/offline packets (strictly identical to Link)
+    const now = Date.now();
+    let pktTime = Number(payload.lastUpdated || payload.timestamp || now);
+    if (pktTime > 0 && pktTime < 1e11) pktTime *= 1000;
+    if (pktTime > 0 && (now - pktTime) > LIVE_UNIT_EXPIRY_MS) {
+      if (sdpoSubordinateMarkers[unitKey]) {
+        try { officerMap.removeLayer(sdpoSubordinateMarkers[unitKey].marker); } catch (e) {}
+        delete sdpoSubordinateMarkers[unitKey];
+        updateSdpoActiveOfficerCountUI();
+      }
+      return;
+    }
+
     // Clean up older duplicate alias marker if key differs (e.g. phone_... vs official unit ID)
     if (unitKey !== rawKey && sdpoSubordinateMarkers[rawKey]) {
       try { officerMap.removeLayer(sdpoSubordinateMarkers[rawKey].marker); } catch (e) {}
@@ -2184,7 +2210,7 @@
       existing.marker.setLatLng([lat, lng]);
       existing.marker.setPopupContent(popupHtml);
       existing.marker.setIcon(customIcon);
-      existing.lastUpdated = Date.now();
+      existing.lastUpdated = pktTime;
       existing.data = unitData;
       existing.catKey = assignedCatKey;
       if (!shouldShowSdpoPartyUnit(assignedCatKey)) {
@@ -2209,7 +2235,7 @@
 
       sdpoSubordinateMarkers[unitKey] = {
         marker: marker,
-        lastUpdated: Date.now(),
+        lastUpdated: pktTime,
         data: unitData,
         catKey: assignedCatKey
       };
