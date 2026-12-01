@@ -260,6 +260,7 @@ function formatOfficerRankAndPs(rawOfficer, mandal, unitName, route, phone, id) 
     if (cleanPhone === '6309990814') return 'CI, Srikakulam Rural';
     if (cleanPhone === '6309990823') return 'CI, Amadalavalasa';
     if (cleanPhone === '6309990816') return 'CI, JR Puram';
+    if (cleanPhone === '6309990850') return 'SI, J.R. Puram';
     if (cleanPhone === '6309990860') return 'CI, Tekkali UPS';
     if (cleanPhone === '6309990817') return 'CI, Tekkali Rural';
     if (cleanPhone === '6309990828') return 'CI, Kothuru';
@@ -368,7 +369,10 @@ function formatOfficerRankAndPs(rawOfficer, mandal, unitName, route, phone, id) 
                 'SARAVAKOTA': 'Saravakota PS', 'SARAVAKOTA PS': 'Saravakota PS',
                 'ICP TOWN': 'Ichapuram Town PS', 'ICPURAM TOWN': 'Ichapuram Town PS',
                 'DPTC': 'DPTC', 'SPF': 'SPF', 'CCS': 'CCS', 'PCR': 'Control Room',
-                'MERINA': 'Marine', 'BHAVANAPASU CSPS': 'Bhavanapadu CSPS'
+                'MERINA': 'Marine', 'BHAVANAPASU CSPS': 'Bhavanapadu CSPS',
+                'J.R PURAM': 'J.R. Puram', 'J.R. PURAM': 'J.R. Puram', 'J.R.PURAM': 'J.R. Puram', 'JR PURAM': 'J.R. Puram',
+                'G.SIGADAM': 'G.Sigadam PS', 'G. SIGADAM': 'G.Sigadam PS',
+                'L.N.PETA': 'L.N.Peta PS', 'L.N. PETA': 'L.N.Peta PS'
             };
 
             // First check if any part contains a known police station/wing
