@@ -3326,6 +3326,8 @@ window.closeSelectiveOfficerMessageModal = function() {
 
 window.setSelMsgCategoryFilter = function(cat) {
     window.currentSelMsgCategory = cat || 'ALL';
+    const checkAll = document.getElementById('sel-msg-check-all');
+    if (checkAll) checkAll.checked = false;
     window.updateSelMsgCategoryPills();
     window.renderSelectiveOfficerList();
 };
@@ -3333,7 +3335,7 @@ window.setSelMsgCategoryFilter = function(cat) {
 window.updateSelMsgCategoryPills = function() {
     const allForces = (window.ROUTE_MOBILES_DATA && Array.isArray(window.ROUTE_MOBILES_DATA)) ? window.ROUTE_MOBILES_DATA : [];
     const liveMarkers = window.livePartyMarkers || {};
-    const counts = { ALL: allForces.length, ONLINE: 0, RM: 0, SF: 0, SSF: 0, QRT: 0, RESERVE: 0, STATIC: 0 };
+    const counts = { ALL: allForces.length, ONLINE: 0, OFFLINE: 0, RM: 0, SF: 0, SSF: 0, QRT: 0, RESERVE: 0, STATIC: 0 };
     const now = Date.now();
     allForces.forEach(function(u) {
         if (!u) return;
@@ -3343,12 +3345,15 @@ window.updateSelMsgCategoryPills = function() {
         const liveUnit = liveMarkers[uid] || liveMarkers[uid.toLowerCase()] || liveMarkers[uid.toUpperCase()];
         if (liveUnit && (now - (liveUnit.lastUpdated || 0)) <= LIVE_UNIT_EXPIRY_MS) {
             counts.ONLINE++;
+        } else {
+            counts.OFFLINE++;
         }
     });
 
     const labels = {
         ALL: 'All (' + counts.ALL + ')',
         ONLINE: '<span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping inline-block mr-0.5"></span> Online (' + counts.ONLINE + ')',
+        OFFLINE: '<span class="w-2 h-2 rounded-full bg-rose-500 inline-block mr-0.5"></span> Offline (' + counts.OFFLINE + ')',
         RM: 'RM (' + counts.RM + ')',
         SF: 'SF (' + counts.SF + ')',
         SSF: 'SSF (' + counts.SSF + ')',
@@ -3357,15 +3362,19 @@ window.updateSelMsgCategoryPills = function() {
         STATIC: 'Static (' + counts.STATIC + ')'
     };
 
-    const cats = ['ALL', 'ONLINE', 'RM', 'SF', 'SSF', 'QRT', 'RESERVE', 'STATIC'];
+    const cats = ['ALL', 'ONLINE', 'OFFLINE', 'RM', 'SF', 'SSF', 'QRT', 'RESERVE', 'STATIC'];
     cats.forEach(function(c) {
         const btn = document.getElementById('sel-pill-cat-' + c.toLowerCase()) || document.getElementById('sel-msg-cat-' + c.toLowerCase());
         if (!btn) return;
         btn.innerHTML = labels[c];
         if (window.currentSelMsgCategory === c) {
-            btn.className = "px-2 py-0.5 rounded-md font-bold bg-violet-600 text-white shadow-xs cursor-pointer";
+            btn.className = c === 'OFFLINE'
+                ? "px-2 py-0.5 rounded-md font-bold bg-rose-600 text-white shadow-xs cursor-pointer"
+                : "px-2 py-0.5 rounded-md font-bold bg-violet-600 text-white shadow-xs cursor-pointer";
         } else {
-            btn.className = "px-2 py-0.5 rounded-md font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 cursor-pointer";
+            btn.className = c === 'OFFLINE'
+                ? "px-2 py-0.5 rounded-md font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 cursor-pointer"
+                : "px-2 py-0.5 rounded-md font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 cursor-pointer";
         }
     });
 };
@@ -3415,6 +3424,8 @@ window.renderSelectiveOfficerList = function() {
 
         if (cat === 'ONLINE') {
             if (!isOnline) return false;
+        } else if (cat === 'OFFLINE') {
+            if (isOnline) return false;
         } else if (cat !== 'ALL') {
             if (cKey !== cat) return false;
         }
