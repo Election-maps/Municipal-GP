@@ -290,7 +290,7 @@ public class LocationTrackingService extends Service implements LocationListener
                         if (loc != null && loc.getLatitude() != 0 && loc.getLongitude() != 0) {
                             long ageMs = Math.abs(now - loc.getTime());
                             float acc = loc.getAccuracy();
-                            if (ageMs <= 10 * 60 * 1000L && acc > 0 && acc <= 350.0f) {
+                            if (ageMs <= 30 * 60 * 1000L && acc > 0 && acc <= 2500.0f) {
                                 if (bestLast == null || acc < bestLast.getAccuracy() || loc.getTime() > bestLast.getTime() + 30000L) {
                                     bestLast = loc;
                                 }
@@ -358,14 +358,17 @@ public class LocationTrackingService extends Service implements LocationListener
         String provider = location.getProvider();
 
         // SMART ACCURACY FILTER:
-        // Filter out wild, erratic cell tower fixes (> 350m).
-        // Accept valid GPS (3-40m) and indoor polling booth assisted fixes (40-350m).
-        if (accuracy <= 0 || accuracy > 350.0f) {
+        // Accept initial indoor/office fixes up to 2500m when no fix exists yet so officer appears immediately.
+        // Once a sharp GPS fix (<= 60m) is locked, ignore coarse (> 120m) readings.
+        if (accuracy <= 0 || accuracy > 2500.0f) {
             Log.w(TAG, "Dropped inaccurate fix: provider=" + provider + ", accuracy=" + accuracy);
             return;
         }
 
         long now = System.currentTimeMillis();
+        if (lastLat != 0 && lastLng != 0 && accuracy > 120.0f && lastGpsAccuracy <= 60.0f && (now - lastGpsFixTime) < 60000) {
+            return;
+        }
         if (LocationManager.NETWORK_PROVIDER.equals(provider)) {
             // If GPS delivered a high-precision fix recently (< 15s ago) with <= 40m accuracy, prefer GPS
             if ((now - lastGpsFixTime) < 15000 && lastGpsAccuracy <= 40.0f) {

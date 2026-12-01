@@ -1576,7 +1576,7 @@
     }
     try {
       mqttClient.subscribe(`srikakulam_police_tracker/${roomCode}/locations`, { qos: 0 });
-      mqttClient.subscribe(`srikakulam_police_tracker/${roomCode}/officer/+`, { qos: 1 });
+      mqttClient.subscribe(`srikakulam_police_tracker/${roomCode}/officer/+`, { qos: 0 });
       mqttClient.subscribe(`srikakulam_police_tracker/${roomCode}/units_sync`, { qos: 1 });
       // Broadcast sync_request so currently online field officers reply with their live positions
       mqttClient.publish(`srikakulam_police_tracker/${roomCode}/sync_request`, JSON.stringify({ type: 'sync_request' }));
@@ -2111,12 +2111,20 @@
     const now = Date.now();
     let pktTime = isRetained ? Number(payload.lastUpdated || payload.timestamp || now) : now;
     if (pktTime > 0 && pktTime < 1e11) pktTime *= 1000;
+    const existingSdpo = sdpoSubordinateMarkers[unitKey];
     if (isRetained && pktTime > 0 && (now - pktTime) > LIVE_UNIT_EXPIRY_MS) {
-      if (sdpoSubordinateMarkers[unitKey]) {
-        try { officerMap.removeLayer(sdpoSubordinateMarkers[unitKey].marker); } catch (e) {}
+      // NEVER delete an active live marker just because an older duplicate retained topic expired!
+      if (existingSdpo && (now - Number(existingSdpo.lastUpdated || 0)) <= LIVE_UNIT_EXPIRY_MS) {
+        return;
+      }
+      if (existingSdpo) {
+        try { officerMap.removeLayer(existingSdpo.marker); } catch (e) {}
         delete sdpoSubordinateMarkers[unitKey];
         updateSdpoActiveOfficerCountUI();
       }
+      return;
+    }
+    if (existingSdpo && Number(existingSdpo.lastUpdated || 0) > pktTime + 2000 && (now - Number(existingSdpo.lastUpdated || 0)) <= LIVE_UNIT_EXPIRY_MS) {
       return;
     }
     if (!isRetained) {
@@ -2781,21 +2789,24 @@
   // Real-time MQTT Connection (Publish with retain: true)
   // -------------------------------------------------------------
   let mqttClient = null;
+  let mqttInitStarted = false;
 
   function initMQTT() {
-    if (mqttClient && mqttClient.connected) return;
+    if (mqttClient && (mqttClient.connected || mqttClient.reconnecting || mqttInitStarted)) return;
+    mqttInitStarted = true;
     const brokerUrl = 'wss://broker.emqx.io:8084/mqtt';
     try {
       mqttClient = mqtt.connect(brokerUrl, {
         clientId: `skl_field_${userId}_${Math.random().toString(16).substring(2, 8)}`,
         clean: true,
-        connectTimeout: 4000,
-        reconnectPeriod: 1000,
-        keepalive: 10,
+        connectTimeout: 6000,
+        reconnectPeriod: 1500,
+        keepalive: 15,
         reschedulePings: true,
         queueQoSZero: true
       });
     } catch (e) {
+      mqttInitStarted = false;
       console.warn('MQTT connect init warning:', e);
       return;
     }
@@ -3133,15 +3144,14 @@
     lastGpsTimestamp = now;
 
     // SMART ACCURACY FILTER:
-    // Drop wild cell-tower jumps (> 350m accuracy).
-    // Accept GPS (3-40m) and indoor polling-booth Network/Wi-Fi fixes (40-350m) so tracking
-    // starts immediately even inside concrete buildings/offices.
-    if (accuracy && accuracy > 350) {
+    // For the VERY FIRST fix (lastLat === null), accept indoor/office Network/Wi-Fi fixes up to 2500m
+    // so the officer appears immediately on Live Route Map within seconds of tapping Start.
+    // Once a sharp GPS fix (<= 60m) is locked, ignore coarse (> 120m) readings while still sending heartbeat.
+    if (accuracy && accuracy > 2500) {
       console.warn('Dropped wild inaccurate cell-tower fix: accuracy=' + accuracy + 'm');
       return;
     }
-    // If we already got a sharp GPS fix (<= 40m) within the last 20s, ignore coarser (> 100m) readings
-    if (lastLat !== null && lastLng !== null && accuracy && accuracy > 100 && lastAccuracy <= 40 && (now - lastStepTime) < 20000) {
+    if (lastLat !== null && lastLng !== null && accuracy && accuracy > 120 && lastAccuracy <= 60 && (now - lastStepTime) < 60000) {
       publishMyLocation(lastLat, lastLng, lastSpeed, lastAccuracy, totalDistanceTraveled, lastBearing);
       return;
     }

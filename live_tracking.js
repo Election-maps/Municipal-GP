@@ -509,7 +509,7 @@ function initLiveMQTT() {
             window.liveMqttClient.subscribe(controlTopic, { qos: 1 });
             const unitsSyncTopic = 'srikakulam_police_tracker/' + LIVE_ROOM_CODE + '/units_sync';
             window.liveMqttClient.subscribe(unitsSyncTopic, { qos: 1 });
-            window.liveMqttClient.subscribe(retainedTopic, { qos: 1 }, function(err) {
+            window.liveMqttClient.subscribe(retainedTopic, { qos: 0 }, function(err) {
                 if (!err) {
                     const syncTopic = 'srikakulam_police_tracker/' + LIVE_ROOM_CODE + '/sync_request';
                     window.liveMqttClient.publish(syncTopic, JSON.stringify({ type: 'sync_request', from: liveUserId }), { qos: 0 });
@@ -632,13 +632,10 @@ function initLiveMQTT() {
                 const unitKey = payload.unitId || payload.id || (payload.phone ? ('phone_' + String(payload.phone).replace(/\D/g, '').slice(-10)) : (rawTopicLast !== 'locations' ? rawTopicLast : null));
                 if (!unitKey) return;
 
-                // Strict Phase-2 filter: Ensure unit belongs to official 2. Force - GP Election Phase-2-2026 on 28-11-2026 dataset
+                // Strict filter: Ensure unit belongs to official dataset or authorized supervisory heads
                 const unitMeta = getPartyUnitMeta(unitKey, payload.phone);
                 if (!unitMeta || !unitMeta.id) {
-                    // Wipe retained message on broker so it stops transmitting
-                    if (topic.indexOf('/officer/') !== -1 && window.liveMqttClient && window.liveMqttClient.connected) {
-                        window.liveMqttClient.publish(topic, '', { qos: 1, retain: true });
-                    }
+                    // Simply ignore unmatched/obsolete topics locally (do NOT flood EMQX broker with QoS-1 retained purges)
                     if (window.livePartyMarkers && window.livePartyMarkers[unitKey]) {
                         removeLivePartyUnit(unitKey);
                     }
@@ -646,6 +643,17 @@ function initLiveMQTT() {
                 }
 
                 if (payload.status === 'stopped' || payload.action === 'clear_unit') {
+                    // Do NOT let an old Phase-2 alias topic or older stopped packet wipe a newer live Phase-3 unit!
+                    const existingStopCheck = window.livePartyMarkers && window.livePartyMarkers[unitMeta.id];
+                    let stopTime = Number(payload.lastUpdated || payload.timestamp || 0);
+                    if (stopTime > 0 && stopTime < 1e11) stopTime *= 1000;
+                    const isAliasTopic = (String(unitKey).toLowerCase() !== String(unitMeta.id).toLowerCase());
+                    if (isAliasTopic && existingStopCheck && (Date.now() - Number(existingStopCheck.lastUpdated || 0)) <= LIVE_UNIT_EXPIRY_MS) {
+                        return;
+                    }
+                    if (existingStopCheck && stopTime > 0 && Number(existingStopCheck.lastUpdated || 0) > stopTime + 2000) {
+                        return;
+                    }
                     removeLivePartyUnit(unitMeta.id);
                     if (unitKey !== unitMeta.id) removeLivePartyUnit(unitKey);
                 } else if (payload.latitude || payload.lat) {
@@ -658,8 +666,16 @@ function initLiveMQTT() {
                     // Live real-time messages (!isRetained) just arrived right now, so normalize
                     // clock skew between the officer's phone and the Control Room PC!
                     if (isRetained && pktTime > 0 && (now - pktTime) > LIVE_UNIT_EXPIRY_MS) {
-                        if (window.livePartyMarkers && (window.livePartyMarkers[unitMeta.id] || window.livePartyMarkers[unitKey])) {
+                        const isAliasTopic = (String(unitKey).toLowerCase() !== String(unitMeta.id).toLowerCase());
+                        const existingLive = window.livePartyMarkers && window.livePartyMarkers[unitMeta.id];
+                        // CRITICAL: NEVER delete an active live unit just because an older duplicate retained topic expired!
+                        if (existingLive && (now - Number(existingLive.lastUpdated || 0)) <= LIVE_UNIT_EXPIRY_MS) {
+                            return;
+                        }
+                        if (!isAliasTopic && existingLive) {
                             removeLivePartyUnit(unitMeta.id);
+                        }
+                        if (unitKey !== unitMeta.id && window.livePartyMarkers && window.livePartyMarkers[unitKey]) {
                             removeLivePartyUnit(unitKey);
                         }
                         return;
@@ -725,16 +741,15 @@ function updateLivePartyUnitOnMap(key, data) {
     const effectiveKey = meta.id;
 
     // SMART ACCURACY FILTER:
-    // Allow GPS & indoor polling-booth Network/Wi-Fi fixes up to 350m so officers starting
-    // live location indoors immediately appear on the Live Route Map.
-    // Only discard wild cell-tower jumps (> 350m), or coarse (> 100m) readings when we already
-    // have a sharp GPS fix (<= 40m) within the last 30s (still refreshing heartbeat).
+    // If this unit is NOT on the map yet, accept initial indoor/office network fixes up to 2500m
+    // so officers immediately appear on Live Route Map right after tapping Start.
+    // Once a sharp GPS fix (<= 60m) is active, ignore coarser (> 120m) jumps while keeping heartbeat alive.
     const rawAcc = parseFloat(data.accuracy || 10);
-    if (!isNaN(rawAcc) && rawAcc > 350) return;
     const existingForAcc = window.livePartyMarkers && window.livePartyMarkers[effectiveKey];
-    if (existingForAcc && !isNaN(rawAcc) && rawAcc > 100 &&
-        existingForAcc.accuracy <= 40 &&
-        (Date.now() - Number(existingForAcc.lastUpdated || 0)) < 30000) {
+    if (!isNaN(rawAcc) && rawAcc > 2500) return;
+    if (existingForAcc && !isNaN(rawAcc) && rawAcc > 120 &&
+        existingForAcc.accuracy <= 60 &&
+        (Date.now() - Number(existingForAcc.lastUpdated || 0)) < 60000) {
         existingForAcc.lastUpdated = Date.now();
         saveLiveUnitsToCache();
         return;
@@ -762,11 +777,19 @@ function updateLivePartyUnitOnMap(key, data) {
         rawTime = now;
     }
 
+    // Never allow an older delayed/retained packet to overwrite or delete a fresher live marker!
+    if (existingForAcc && Number(existingForAcc.lastUpdated || 0) > rawTime + 2000 && (now - Number(existingForAcc.lastUpdated || 0)) <= LIVE_UNIT_EXPIRY_MS) {
+        return;
+    }
+
     // STRICT OFFLINE CHECK: If unit packet has expired (> 10 mins), it is OFFLINE!
     // Offline units are strictly excluded from the Live Route Map.
     if (rawTime > 0 && (now - rawTime) > LIVE_UNIT_EXPIRY_MS) {
         if (window.livePartyMarkers && (window.livePartyMarkers[effectiveKey] || window.livePartyMarkers[key])) {
-            removeLivePartyUnit(effectiveKey);
+            const cur = window.livePartyMarkers[effectiveKey];
+            if (!cur || (now - Number(cur.lastUpdated || 0)) > LIVE_UNIT_EXPIRY_MS) {
+                removeLivePartyUnit(effectiveKey);
+            }
             if (effectiveKey !== key) removeLivePartyUnit(key);
         }
         return;
@@ -861,9 +884,18 @@ function updateLivePartyUnitOnMap(key, data) {
         }
     }
 
-    applyOverlappingMarkerOffsets();
-    updateLivePartyCounter();
-    saveLiveUnitsToCache();
+    scheduleLiveMapPostUpdate();
+}
+
+let _liveMapPostUpdateTimer = null;
+function scheduleLiveMapPostUpdate() {
+    if (_liveMapPostUpdateTimer) return;
+    _liveMapPostUpdateTimer = setTimeout(function() {
+        _liveMapPostUpdateTimer = null;
+        applyOverlappingMarkerOffsets();
+        updateLivePartyCounter();
+        saveLiveUnitsToCache();
+    }, 150);
 }
 
 function removeLivePartyUnit(key) {
