@@ -2477,8 +2477,8 @@ window.ROUTE_MOBILES_DATA = [
     "route": "Static",
     "unitName": "Static (Singupuram)",
     "hq": "Singupuram",
-    "officer": "SI-SKL2T, V.Hemanth,6309990935",
-    "phone": "6309990935",
+    "officer": "SI-SKL2T, V.Hemanth,6309990843",
+    "phone": "6309990843",
     "supporting": "",
     "pollingStations": "ZPHS, Singupuram"
   },
