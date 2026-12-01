@@ -16,6 +16,12 @@ window.selectedLiveCategories = {
     'STATIC': true
 };
 window.liveMqttClient = null;
+const LIVE_MQTT_BROKER = 'wss://broker.emqx.io:8084/mqtt';
+const LIVE_ROOM_CODE = 'SrikakulamPolice';
+const liveUserId = 'control_room_gp_' + Math.random().toString(36).substring(2, 9);
+const LIVE_UNIT_EXPIRY_MS = 10 * 60 * 1000; // 10 minutes active threshold - offline units are strictly NOT shown on the live route map
+const FORCES_DATASET_VERSION = '2026-12-01_p3_199units';
+
 // Immediately clean up expired/offline units from cache
 try {
     const cachedStr = localStorage.getItem('gp_live_units_cache');
@@ -34,26 +40,25 @@ try {
     }
 } catch(e) {}
 
-
-// Load user-imported custom forces from LocalStorage if available
+// Load user-imported custom forces from LocalStorage ONLY if imported for current dataset version
 try {
-    const savedForces = localStorage.getItem('POLICE_ELECTION_FORCES_DATA');
-    if (savedForces) {
-        const parsed = JSON.parse(savedForces);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-            window.ROUTE_MOBILES_DATA = parsed;
-            console.log('[LiveForces] Loaded custom forces from LocalStorage:', parsed.length);
+    const savedVer = localStorage.getItem('POLICE_ELECTION_FORCES_VERSION');
+    if (savedVer && savedVer.startsWith('custom_imported_' + FORCES_DATASET_VERSION)) {
+        const savedForces = localStorage.getItem('POLICE_ELECTION_FORCES_DATA');
+        if (savedForces) {
+            const parsed = JSON.parse(savedForces);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+                window.ROUTE_MOBILES_DATA = parsed;
+                console.log('[LiveForces] Loaded custom forces from LocalStorage:', parsed.length);
+            }
         }
+    } else if (savedVer !== FORCES_DATASET_VERSION) {
+        localStorage.removeItem('POLICE_ELECTION_FORCES_DATA');
+        localStorage.setItem('POLICE_ELECTION_FORCES_VERSION', FORCES_DATASET_VERSION);
     }
 } catch (e) {
     console.warn('[LiveForces] Could not load forces from LocalStorage', e);
 }
-
-
-const LIVE_MQTT_BROKER = 'wss://broker.emqx.io:8084/mqtt';
-const LIVE_ROOM_CODE = 'SrikakulamPolice';
-const liveUserId = 'control_room_gp_' + Math.random().toString(36).substring(2, 9);
-const LIVE_UNIT_EXPIRY_MS = 10 * 60 * 1000; // 10 minutes active threshold - offline units are strictly NOT shown on the live route map
 
 // Forces metadata lookup from route_mobiles_data.js (Strictly 170 Units from Routes, SF, SSF, QRTs, Reserve Parties, Static - M & GP 2511-14.xlsx)
 function getPartyUnitMeta(unitId, phone) {
@@ -181,74 +186,80 @@ function formatOfficerRankAndPs(rawOfficer, mandal, unitName, route, phone, id) 
     const cleanPhone = String(phone || '').replace(/\D/g, '').slice(-10);
     const cleanId = String(id || '').trim();
 
-    // 1. Explicit District & Division Heads / DSPs (Aligned with M & GP 2511-14 dataset)
+    // 1. Explicit District & Division Heads / DSPs / QRTs (Aligned with 2_Live_Forces_Template.xlsx)
     if (cleanPhone === '9704452107' || cleanId === 'SP_Srikakulam') return 'SP, Srikakulam';
-    if (cleanPhone === '6309990805' || cleanId === 'QRT_1' || cleanId.startsWith('QRT_1')) return 'SDPO, Kasibugga';
-    if (cleanPhone === '6309990810' || cleanId === 'QRT_2' || cleanId.startsWith('QRT_2')) return 'DSP, Women PS';
-    if (cleanPhone === '6309990813' || cleanId === 'QRT_3' || cleanId.startsWith('QRT_3')) return 'DSP (AR), DAR';
-    if (cleanPhone === '6309990804' || cleanId === 'QRT_4' || cleanId.startsWith('QRT_4')) return 'SDPO, Srikakulam';
-    if (cleanPhone === '6309990811' || cleanId === 'QRT_5' || cleanId.startsWith('QRT_5')) return 'SDPO, Tekkali';
+    if (cleanPhone === '6309990804' || cleanId === 'QRT_1') return 'SDPO, Srikakulam';
+    if (cleanId === 'QRT_2') return 'DSP (AR), DAR';
+    if (cleanPhone === '6309990805' || cleanId === 'QRT_3') return 'SDPO, Kasibugga';
+    if (cleanPhone === '6309990811' || cleanId === 'QRT_4') return 'SDPO, Tekkali';
+    if (cleanPhone === '6309990810' || cleanId === 'QRT_5') return 'DSP, Women PS';
+    if (cleanPhone === '6309990813') {
+        if (cleanId.startsWith('SF_')) return 'SI, Etcherla PS';
+        return 'DSP (AR), DAR';
+    }
     if (cleanPhone === '7036228899') return 'DSP, CID VSP';
 
-    // 2. Addl. SP & HQ Reserves (Strictly as per Excel: Addl. SP Reserve + HQ-Reserve Parties)
-    if (cleanPhone === '6309990801' || cleanId === 'Addl_SP_Reserve_1') return 'Addl. SP (Admin), Srikakulam';
-    if (cleanPhone === '8008203236' || cleanId === 'Addl_SP_Reserve_2') return 'Addl. SP (V&E), Srikakulam';
-    if (cleanPhone === '9392663604' || cleanId === 'SSF_Meliaputti_2_22' || cleanId === 'HQ_Reserve_1') return 'CI, Control Room';
-    if (cleanPhone === '6309990838' || cleanId === 'HQ_Reserve_2') return 'RI Admin, DAR Srikakulam';
-    if (cleanPhone === '6309990939' || cleanId === 'HQ_Reserve_3') return 'CI, Task Force';
-
-    // 3. Circle Inspectors & Specific Officers (Phase 2 official dataset)
-    if (cleanPhone === '6309990853' || cleanId === 'SF_Etcherla_3_12') return 'SI, Etcherla PS';
-    if (cleanPhone === '6309990935' || cleanId === 'SF_Etcherla_2_11') return 'SI-2, II Town';
-    if (cleanPhone === '6309990879' || cleanId === 'SF_Hiramandalam_2_7') return 'SI, Saravakota PS';
-    if (cleanPhone === '6309990868' || cleanId === 'SF_RANASTHALAM_3_21') return 'SI, Ichapuram Town PS';
-    if (cleanPhone === '6309990946' || cleanId === 'Static_19') return 'SI, SKL I Town PS';
-    if (cleanPhone === '9496507990' || cleanId === 'Static_13') return 'SI, DPTC';
-    if (cleanPhone === '8978681539' || cleanId === 'Static_10') return 'SI, SPF';
-    if (cleanPhone === '9441120377' || cleanId === 'Static_22') return 'SI, CCS';
-    if (cleanPhone === '9440149534' || cleanId === 'Static_25') return 'SI, Control Room';
-    if (cleanPhone === '8074824063' || cleanId === 'Static_26') return 'SI, Marine';
-    if (cleanPhone === '8978681492' || cleanId === 'Static_27') return 'RI, DAR Srikakulam';
-    if (cleanPhone === '9381183025' || cleanId === 'Static_12') return 'SI-2, Etcherla PS';
-    if (cleanPhone === '6309990945' || cleanId === 'SF_Sarubujjili_2_26') return 'SI, Tekkali';
-    if (cleanPhone === '8074843430' || cleanId === 'Static_16') return 'WSI, K MAHALAKSHMI';
-    if (cleanPhone === '6309990864' || cleanId === 'Static_23') return 'SI, Sompeta PS';
-    if (cleanPhone === '9440639158' || cleanId === 'Static_28') return 'SI, Bhavanapadu CSPS';
-    if (cleanPhone === '6309990843' || cleanId === 'SF_Meliaputti_2_14') return 'SI, SKL II Town PS';
-    if (cleanPhone === '7036383969' || cleanId === 'SF_L.N_Peta_1_23') return 'SI, Traffic PS';
-    if (cleanPhone === '9491391739' || cleanId === 'SSF_G.Sigadam_2_4') return 'CI, VR Srikakulam';
-    if (cleanPhone === '9440740864' || cleanId === 'SSF_Ranasthalam_2_16') return 'CI, VR Srikakulam';
-    if (cleanPhone === '6309990866' || cleanId === 'Static_14') return 'SI, Kanchili PS';
-    if (cleanPhone === '8978079866' || cleanId === 'Static_21') return 'SI, Traffic PS';
-    if (cleanPhone === '9441750122' || cleanId === 'RM_Laveru_Route-10_78') return 'SI, DCRB';
-    if (cleanPhone === '9392914712' || cleanId === 'SSF_L.N.Peta_1_19') return 'CI, Marine';
-    if (cleanPhone === '7013269612' || cleanId === 'SSF_Amadalavalasa_3') return 'CI, VR Srikakulam';
-    if (cleanPhone === '6309990831' || cleanId === 'SSF_Amadalavalasa_SBX') return 'CI, SBX';
+    // 2. Addl. SP & Reserve Parties (Strictly as per 2_Live_Forces_Template.xlsx)
+    if (cleanPhone === '6309990801') return 'Addl. SP (Admin), Srikakulam';
+    if (cleanPhone === '8008203236') return 'Addl. SP (V&E), Srikakulam';
+    if (cleanPhone === '9392663604') return 'CI, Control Room';
+    if (cleanPhone === '6309990838') return 'RI Admin, DAR Srikakulam';
+    if (cleanPhone === '6309990939') return 'CI, Task Force';
+    if (cleanPhone === '6309990836') return 'CI, Mahila UPS';
+    if (cleanPhone === '6309990834') return 'CI, DPTC';
+    if (cleanPhone === '9989513203') return 'SI, CCS';
+    if (cleanPhone === '9493279328') return 'RI, DAR Srikakulam';
     if (cleanPhone === '9948597720') return 'CI, VR Srikakulam';
-    if (cleanPhone === '8639521714') return 'HC, BRV PS';
-    if (cleanPhone === '6309990814' || cleanId === 'SSF_Srikakulam_Town_1') return 'CI, Srikakulam Rural';
-    if (cleanPhone === '6309990823' || cleanId === 'SSF_Amadalavalasa_1') return 'CI, Amadalavalasa';
-    if (cleanPhone === '6309990816' || cleanId === 'SSF_Srikakulam_Town_5') return 'CI, JR Puram';
-    if (cleanPhone === '6309990860' || cleanId === 'SSF_Vajrapukotturu_2') return 'CI, Tekkali UPS';
-    if (cleanPhone === '6309990817') return 'CI, Tekkali Rural';
-    if (cleanPhone === '6309990828' || cleanId === 'SSF_Srikakulam_Town_2') return 'CI, Kothuru';
-    if (cleanPhone === '6309990822' || cleanId === 'SSF_KAVITI_2') return 'CI, Pathapatnam';
-    if (cleanPhone === '6309990815' || cleanId === 'SSF_Amadalavalasa_2') return 'CI, Narasannapeta';
-    if (cleanPhone === '6309990825' || cleanId === 'SSF_Palasa_1') return 'CI, Kasibugga PS';
-    if (cleanPhone === '6309990827' || cleanId === 'SSF_Ichapuram_1') return 'CI, Ichapuram';
-    if (cleanPhone === '6309990819' || cleanId === 'SSF_Sompeta_1') return 'CI, Sompeta';
-    if (cleanPhone === '6309990818' || cleanId === 'SSF_Mandasa_1') return 'CI, Kasibugga Rural';
-    if (cleanPhone === '6309990824' || cleanId === 'SSF_Srikakulam_Town_4') return 'CI, SKL II Town PS';
-    if (cleanPhone === '6309990836' || cleanId === 'SSF_Srikakulam_Town_6') return 'WCI, Women PS';
-    if (cleanPhone === '6309990835' || cleanId === 'SSF_Kanchili_1') return 'CI, CCS Srikakulam';
-    if (cleanPhone === '6309990947' || cleanId === 'SSF_Amadalavalasa_2_2' || cleanId === 'SSF_Amadalavalasa_2') return 'CI, Cyber Cell';
-    if (cleanPhone === '6309990833' || cleanId === 'SSF_Mandasa_2' || cleanId === 'SSF_Laveru_1_11') return 'CI, DCRB Srikakulam';
-    if (cleanPhone === '6309990809' || cleanId === 'SSF_Ichapuram_2') return 'CI, Traffic PS';
 
-    // Route Mobile Specific Overrides
-    if (cleanPhone === '6309990880' || cleanId === 'RM_Amadalavalasa_6' || (cleanId.includes('Amadalavalasa') && cleanId.endsWith('_6')) || (mandal === 'Amadalavalasa' && (unitName.includes('RM-6') || String(route).includes('6')))) {
-        return 'SI-Hiramandalam';
+    // 3. Circle Inspectors & Specific Officers (Phone-based strictly; no stale Phase-2 ID overrides)
+    if (cleanPhone === '6309990853') return 'SI, Etcherla PS';
+    if (cleanPhone === '6309990935') {
+        if (cleanId.startsWith('SF_')) return 'WSI, SKL II Town PS';
+        return 'SI, SKL II Town PS';
     }
+    if (cleanPhone === '6309990879') return 'SI, Saravakota PS';
+    if (cleanPhone === '6309990868') return 'SI, Ichapuram Town PS';
+    if (cleanPhone === '6309990946') return 'SI, SKL I Town PS';
+    if (cleanPhone === '9496507990') return 'SI, DPTC';
+    if (cleanPhone === '8978681539') return 'SI, SPF';
+    if (cleanPhone === '9441120377') return 'SI, CCS';
+    if (cleanPhone === '9440149534') return 'SI, Control Room';
+    if (cleanPhone === '8074824063') return 'SI, Marine';
+    if (cleanPhone === '8978681492') return 'RI, DAR Srikakulam';
+    if (cleanPhone === '9381183025') return 'SI-2, Etcherla PS';
+    if (cleanPhone === '6309990945') return 'SI, Tekkali';
+    if (cleanPhone === '8074843430') return 'WSI, K MAHALAKSHMI';
+    if (cleanPhone === '6309990864') return 'SI, Sompeta PS';
+    if (cleanPhone === '9440639158') return 'SI, Bhavanapadu CSPS';
+    if (cleanPhone === '6309990843') return 'SI, SKL II Town PS';
+    if (cleanPhone === '7036383969') return 'SI, Traffic PS';
+    if (cleanPhone === '9491391739') return 'CI, VR Srikakulam';
+    if (cleanPhone === '9440740864') return 'CI, VR Srikakulam';
+    if (cleanPhone === '6309990866') return 'SI, Kanchili PS';
+    if (cleanPhone === '8978079866') return 'SI, Traffic PS';
+    if (cleanPhone === '9441750122') return 'SI, DCRB';
+    if (cleanPhone === '9392914712') return 'CI, Marine';
+    if (cleanPhone === '7013269612') return 'CI, VR Srikakulam';
+    if (cleanPhone === '6309990831') return 'CI, SBX';
+    if (cleanPhone === '8639521714') return 'HC, BRV PS';
+    if (cleanPhone === '6309990814') return 'CI, Srikakulam Rural';
+    if (cleanPhone === '6309990823') return 'CI, Amadalavalasa';
+    if (cleanPhone === '6309990816') return 'CI, JR Puram';
+    if (cleanPhone === '6309990860') return 'CI, Tekkali UPS';
+    if (cleanPhone === '6309990817') return 'CI, Tekkali Rural';
+    if (cleanPhone === '6309990828') return 'CI, Kothuru';
+    if (cleanPhone === '6309990822') return 'CI, Pathapatnam';
+    if (cleanPhone === '6309990815') return 'CI, Narasannapeta';
+    if (cleanPhone === '6309990825') return 'CI, Kasibugga PS';
+    if (cleanPhone === '6309990827') return 'CI, Ichapuram';
+    if (cleanPhone === '6309990819') return 'CI, Sompeta';
+    if (cleanPhone === '6309990818') return 'CI, Kasibugga Rural';
+    if (cleanPhone === '6309990824') return 'CI, SKL II Town PS';
+    if (cleanPhone === '6309990835') return 'CI, CCS Srikakulam';
+    if (cleanPhone === '6309990947') return 'CI, Cyber Cell';
+    if (cleanPhone === '6309990833') return 'CI, DCRB Srikakulam';
+    if (cleanPhone === '6309990809') return 'CI, Traffic PS';
+    if (cleanPhone === '6309990880') return 'SI, Hiramandalam PS';
 
     const defaultPs = mandal ? (mandal.endsWith('PS') ? mandal : (mandal + ' PS')) : '';
 
@@ -3979,6 +3990,7 @@ window.confirmImportForcesData = function() {
     try {
         window.ROUTE_MOBILES_DATA = window._pendingImportForces;
         localStorage.setItem('POLICE_ELECTION_FORCES_DATA', JSON.stringify(window._pendingImportForces));
+        localStorage.setItem('POLICE_ELECTION_FORCES_VERSION', 'custom_imported_' + FORCES_DATASET_VERSION + '_' + Date.now());
 
         if (typeof window.updateLivePartyPillsCount === 'function') {
             window.updateLivePartyPillsCount();

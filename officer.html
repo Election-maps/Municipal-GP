@@ -20,8 +20,8 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
   <!-- MQTT.js library -->
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
-  <!-- Pre-loaded Forces Data (Routes, SF, SSF, QRTs, Reserve Parties) -->
-  <script src="route_mobiles_data.js?v=20261130_p2_v26"></script>
+  <!-- Pre-loaded Forces Data (Routes, SF, SSF, QRTs, Reserve Parties, Static Parties) -->
+  <script src="route_mobiles_data.js?v=20261201_p3_v28"></script>
   <!-- Pre-loaded Srikakulam Mandals GeoJSON Boundaries -->
   <script src="srikakulam_mandals.js?v=20261119_v3"></script>
 
@@ -900,25 +900,25 @@
     <!-- Supervisory Category Filter Checkboxes (Routes, SF, SSF, QRT, Reserve, Static) -->
     <div id="sdpo-category-filter-bar" style="display: none; align-items: center; gap: 4px; flex-wrap: wrap; margin: 4px 0 6px 0; font-size: 11px;">
       <label style="background: rgba(30, 41, 59, 0.9); border: 1px solid #475569; border-radius: 5px; padding: 2px 6px; color: #f8fafc; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; user-select: none;">
-        <input type="checkbox" id="sdpo-check-all" checked onchange="toggleAllSdpoCategories(this.checked)" style="cursor: pointer; accent-color: #3b82f6;"> <span id="sdpo-lbl-all">All (219)</span>
+        <input type="checkbox" id="sdpo-check-all" checked onchange="toggleAllSdpoCategories(this.checked)" style="cursor: pointer; accent-color: #3b82f6;"> <span id="sdpo-lbl-all">All (199)</span>
       </label>
       <label style="background: rgba(30, 41, 59, 0.9); border: 1px solid rgba(59, 130, 246, 0.5); border-radius: 5px; padding: 2px 6px; color: #93c5fd; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; user-select: none;">
-        <input type="checkbox" id="sdpo-check-rm" value="RM" checked onchange="onSdpoCategoryCheckChange('RM', this.checked)" style="cursor: pointer; accent-color: #3b82f6;"> <span id="sdpo-lbl-rm">🚗 Routes (128)</span>
+        <input type="checkbox" id="sdpo-check-rm" value="RM" checked onchange="onSdpoCategoryCheckChange('RM', this.checked)" style="cursor: pointer; accent-color: #3b82f6;"> <span id="sdpo-lbl-rm">🚗 Routes (112)</span>
       </label>
       <label style="background: rgba(30, 41, 59, 0.9); border: 1px solid rgba(239, 68, 68, 0.5); border-radius: 5px; padding: 2px 6px; color: #fca5a5; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; user-select: none;">
-        <input type="checkbox" id="sdpo-check-sf" value="SF" checked onchange="onSdpoCategoryCheckChange('SF', this.checked)" style="cursor: pointer; accent-color: #ef4444;"> <span id="sdpo-lbl-sf">🚔 SF (30)</span>
+        <input type="checkbox" id="sdpo-check-sf" value="SF" checked onchange="onSdpoCategoryCheckChange('SF', this.checked)" style="cursor: pointer; accent-color: #ef4444;"> <span id="sdpo-lbl-sf">🚔 SF (32)</span>
       </label>
       <label style="background: rgba(30, 41, 59, 0.9); border: 1px solid rgba(168, 85, 247, 0.5); border-radius: 5px; padding: 2px 6px; color: #d8b4fe; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; user-select: none;">
-        <input type="checkbox" id="sdpo-check-ssf" value="SSF" checked onchange="onSdpoCategoryCheckChange('SSF', this.checked)" style="cursor: pointer; accent-color: #a855f7;"> <span id="sdpo-lbl-ssf">🛡️ SSF (26)</span>
+        <input type="checkbox" id="sdpo-check-ssf" value="SSF" checked onchange="onSdpoCategoryCheckChange('SSF', this.checked)" style="cursor: pointer; accent-color: #a855f7;"> <span id="sdpo-lbl-ssf">🛡️ SSF (21)</span>
       </label>
       <label style="background: rgba(30, 41, 59, 0.9); border: 1px solid rgba(245, 158, 11, 0.5); border-radius: 5px; padding: 2px 6px; color: #fde68a; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; user-select: none;">
         <input type="checkbox" id="sdpo-check-qrt" value="QRT" checked onchange="onSdpoCategoryCheckChange('QRT', this.checked)" style="cursor: pointer; accent-color: #f59e0b;"> <span id="sdpo-lbl-qrt">⚡ QRT (5)</span>
       </label>
       <label style="background: rgba(30, 41, 59, 0.9); border: 1px solid rgba(16, 185, 129, 0.5); border-radius: 5px; padding: 2px 6px; color: #6ee7b7; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; user-select: none;">
-        <input type="checkbox" id="sdpo-check-reserve" value="RESERVE" checked onchange="onSdpoCategoryCheckChange('RESERVE', this.checked)" style="cursor: pointer; accent-color: #10b981;"> <span id="sdpo-lbl-reserve">🏛️ Reserve (2)</span>
+        <input type="checkbox" id="sdpo-check-reserve" value="RESERVE" checked onchange="onSdpoCategoryCheckChange('RESERVE', this.checked)" style="cursor: pointer; accent-color: #10b981;"> <span id="sdpo-lbl-reserve">🏛️ Reserve (10)</span>
       </label>
       <label style="background: rgba(30, 41, 59, 0.9); border: 1px solid rgba(6, 182, 212, 0.5); border-radius: 5px; padding: 2px 6px; color: #67e8f9; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; user-select: none;">
-        <input type="checkbox" id="sdpo-check-static" value="STATIC" checked onchange="onSdpoCategoryCheckChange('STATIC', this.checked)" style="cursor: pointer; accent-color: #06b6d4;"> <span id="sdpo-lbl-static">🏢 Static (28)</span>
+        <input type="checkbox" id="sdpo-check-static" value="STATIC" checked onchange="onSdpoCategoryCheckChange('STATIC', this.checked)" style="cursor: pointer; accent-color: #06b6d4;"> <span id="sdpo-lbl-static">🏢 Static (19)</span>
       </label>
     </div>
 
@@ -1317,13 +1317,12 @@
       phone: '9704452107',
       name: 'Superintendent of Police శ్రీకాకుళం',
       title: 'జిల్లా వ్యాప్త లైవ్ మ్యాప్ (అన్ని మండలాలు):',
-      subBadge: '13 మండలాల ఫోర్స్ (Phase-2 జిల్లా వ్యాప్తం)',
+      subBadge: '11 మండలాల ఫోర్స్ (జిల్లా వ్యాప్తం)',
       toastMsg: 'జిల్లాలోని మండలాలలో ప్రస్తుతం లైవ్ లొకేషన్ షేర్ చేస్తున్న అధికారులు ఎవరూ లేరు.',
       allMandals: true,
       mandals: [
-        'amadalavalasa', 'burja', 'etcherla', 'gsigadam', 'hiramandalam',
-        'kothuru', 'lakshminarsupeta', 'laveru', 'meliaputti', 'pathapatnam',
-        'ponduru', 'ranastalam', 'sarubujjili'
+        'gara', 'jalumuru', 'kotabommali', 'nandigam', 'narasannapeta',
+        'palasa', 'polaki', 'santhabommali', 'saravakota', 'srikakulam', 'tekkali'
       ]
     },
 
@@ -1331,70 +1330,67 @@
     '6309990801': {
       phone: '6309990801',
       name: 'శ్రీ P. శ్రీనివాసరావు, Addl.SP (Admin)',
-      title: 'పాతపట్నం & కొత్తూరు సర్కిల్స్ లైవ్ మ్యాప్:',
-      subBadge: 'పాతపట్నం & కొత్తూరు సర్కిల్స్ ఫోర్స్',
+      title: 'టెక్కలి AC లైవ్ మ్యాప్:',
+      subBadge: 'టెక్కలి AC ఫోర్స్',
       toastMsg: 'ప్రస్తుతం లైవ్ లొకేషన్ షేర్ చేస్తున్న అధికారులు ఎవరూ లేరు.',
-      allMandals: false,
-      mandals: ['pathapatnam', 'kothuru', 'hiramandalam', 'meliaputti']
+      allMandals: true,
+      mandals: ['kotabommali', 'santhabommali', 'tekkali', 'nandigam', 'palasa']
     },
     '8008203236': {
       phone: '8008203236',
       name: 'శ్రీ Ch. వివేకానంద, Addl.SP (V&E)',
-      title: 'జె.ఆర్.పురం & ఆమదాలవలస సర్కిల్స్ లైవ్ మ్యాప్:',
-      subBadge: 'జె.ఆర్.పురం & ఆమదాలవలస సర్కిల్స్ ఫోర్స్',
+      title: 'శ్రీకాకుళం & నరసన్నపేట ACs లైవ్ మ్యాప్:',
+      subBadge: 'శ్రీకాకుళం & నరసన్నపేట ACs ఫోర్స్',
       toastMsg: 'ప్రస్తుతం లైవ్ లొకేషన్ షేర్ చేస్తున్న అధికారులు ఎవరూ లేరు.',
-      allMandals: false,
-      mandals: [
-        'amadalavalasa', 'burja', 'sarubujjili', 'lakshminarsupeta',
-        'ponduru', 'ranastalam', 'laveru', 'etcherla', 'gsigadam'
-      ]
+      allMandals: true,
+      mandals: ['srikakulam', 'gara', 'narasannapeta', 'jalumuru', 'polaki', 'saravakota']
     },
 
-    // 3. QRT Incharges (DSPs / SDPOs)
-    '6309990805': {
-      phone: '6309990805',
-      name: 'శ్రీ G.V. రమణ, SDPO కాశీబుగ్గ (QRT-1)',
-      title: 'జె.ఆర్.పురం, లావేరు & జి.సిగడాం లైవ్ మ్యాప్:',
-      subBadge: 'జె.ఆర్.పురం, లావేరు, జి.సిగడాం ఫోర్స్',
+    // 3. QRT Incharges (DSPs / SDPOs - Aligned with 2_Live_Forces_Template.xlsx)
+    '6309990804': {
+      phone: '6309990804',
+      name: 'Ch. ధనుంజయ నాయుడు, SDPO శ్రీకాకుళం (QRT-1)',
+      title: 'శ్రీకాకుళం AC లైవ్ మ్యాప్ (QRT-1):',
+      subBadge: 'శ్రీకాకుళం AC ఫోర్స్',
       toastMsg: 'ప్రస్తుతం లైవ్ లొకేషన్ షేర్ చేస్తున్న అధికారులు ఎవరూ లేరు.',
-      allMandals: false,
-      mandals: ['ranastalam', 'laveru', 'gsigadam']
-    },
-    '6309990810': {
-      phone: '6309990810',
-      name: 'N. భాస్కర్ రెడ్డి, DSP, Women PS (QRT-2)',
-      title: 'పొందూరు మండల లైవ్ మ్యాప్:',
-      subBadge: 'పొందూరు ఫోర్స్',
-      toastMsg: 'పొందూరు మండలంలో ప్రస్తుతం లైవ్ లొకేషన్ షేర్ చేస్తున్న అధికారులు ఎవరూ లేరు.',
-      allMandals: false,
-      mandals: ['ponduru']
+      allMandals: true,
+      mandals: ['srikakulam', 'gara']
     },
     '6309990813': {
       phone: '6309990813',
-      name: 'N.V. రమణ, DSP DAR (QRT-3)',
-      title: 'ఎచ్చెర్ల మండల లైవ్ మ్యాప్:',
-      subBadge: 'ఎచ్చెర్ల ఫోర్స్',
-      toastMsg: 'ఎచ్చెర్ల మండలంలో ప్రస్తుతం లైవ్ లొకేషన్ షేర్ చేస్తున్న అధికారులు ఎవరూ లేరు.',
-      allMandals: false,
-      mandals: ['etcherla']
-    },
-    '6309990804': {
-      phone: '6309990804',
-      name: 'Ch. ధనుంజయ నాయుడు, SDPO శ్రీకాకుళం (QRT-4)',
-      title: 'ఆమదాలవలస, బూర్జ, సారబుజ్జిలి & ఎల్.ఎన్.పేట లైవ్ మ్యాప్:',
-      subBadge: 'ఆమదాలవలస, బూర్జ, సారబుజ్జిలి, ఎల్.ఎన్.పేట ఫోర్స్',
+      name: 'N.V. రమణ, DSP AR (QRT-2)',
+      title: 'టెక్కలి AC లైవ్ మ్యాప్ (QRT-2):',
+      subBadge: 'టెక్కలి AC ఫోర్స్',
       toastMsg: 'ప్రస్తుతం లైవ్ లొకేషన్ షేర్ చేస్తున్న అధికారులు ఎవరూ లేరు.',
-      allMandals: false,
-      mandals: ['amadalavalasa', 'burja', 'sarubujjili', 'lakshminarsupeta']
+      allMandals: true,
+      mandals: ['tekkali', 'kotabommali', 'santhabommali', 'nandigam', 'palasa']
+    },
+    '6309990805': {
+      phone: '6309990805',
+      name: 'శ్రీ G.V. రమణ, SDPO కాశీబుగ్గ (QRT-3)',
+      title: 'టెక్కలి AC - 2 లైవ్ మ్యాప్ (QRT-3):',
+      subBadge: 'టెక్కలి AC - 2 ఫోర్స్',
+      toastMsg: 'ప్రస్తుతం లైవ్ లొకేషన్ షేర్ చేస్తున్న అధికారులు ఎవరూ లేరు.',
+      allMandals: true,
+      mandals: ['tekkali', 'kotabommali', 'santhabommali', 'nandigam', 'palasa']
     },
     '6309990811': {
       phone: '6309990811',
-      name: 'శ్రీ D. లక్ష్మణరావు, SDPO టెక్కలి (QRT-5)',
-      title: 'హీరమండలం, కొత్తూరు, పాతపట్నం & మెళియాపుట్టి లైవ్ మ్యాప్:',
-      subBadge: 'హీరమండలం, కొత్తూరు, పాతపట్నం, మెళియాపుట్టి ఫోర్స్',
+      name: 'శ్రీ D. లక్ష్మణరావు, SDPO టెక్కలి (QRT-4)',
+      title: 'నరసన్నపేట AC లైవ్ మ్యాప్ (QRT-4):',
+      subBadge: 'నరసన్నపేట AC ఫోర్స్',
       toastMsg: 'ప్రస్తుతం లైవ్ లొకేషన్ షేర్ చేస్తున్న అధికారులు ఎవరూ లేరు.',
-      allMandals: false,
-      mandals: ['hiramandalam', 'kothuru', 'pathapatnam', 'meliaputti']
+      allMandals: true,
+      mandals: ['narasannapeta', 'jalumuru', 'polaki', 'saravakota']
+    },
+    '6309990810': {
+      phone: '6309990810',
+      name: 'N. భాస్కర్ రెడ్డి, DSP, Women PS (QRT-5)',
+      title: 'నరసన్నపేట AC - 2 లైవ్ మ్యాప్ (QRT-5):',
+      subBadge: 'నరసన్నపేట AC - 2 ఫోర్స్',
+      toastMsg: 'ప్రస్తుతం లైవ్ లొకేషన్ షేర్ చేస్తున్న అధికారులు ఎవరూ లేరు.',
+      allMandals: true,
+      mandals: ['narasannapeta', 'jalumuru', 'polaki', 'saravakota']
     },
 
     // 4. QRT Special Teams
@@ -1726,7 +1722,7 @@
     if (btnCount) btnCount.innerText = count;
 
     // Update dynamic live badges on filter bar
-    const totalCats = { 'RM': 128, 'SF': 30, 'SSF': 26, 'QRT': 5, 'RESERVE': 2, 'STATIC': 28 };
+    const totalCats = { 'RM': 112, 'SF': 32, 'SSF': 21, 'QRT': 5, 'RESERVE': 10, 'STATIC': 19 };
     const sourceData = (typeof allUnitsData !== 'undefined' && Array.isArray(allUnitsData) && allUnitsData.length > 0) ? allUnitsData : window.ROUTE_MOBILES_DATA;
     if (Array.isArray(sourceData)) {
       const counts = { 'RM': 0, 'SF': 0, 'SSF': 0, 'QRT': 0, 'RESERVE': 0, 'STATIC': 0 };
@@ -1810,74 +1806,80 @@
     const cleanPhone = normalizePhone(phone || '');
     const cleanId = String(id || '').trim();
 
-    // 1. Explicit District & Division Heads / DSPs (Phase 2 dataset)
-    if (cleanPhone === '9704452107' || cleanId === 'SP_Srikakulam' || cleanId.startsWith('SP_Reserve')) return 'SP, Srikakulam';
-    if (cleanPhone === '6309990805' || cleanId === 'QRT_1' || cleanId.startsWith('QRT_1')) return 'SDPO, Kasibugga';
-    if (cleanPhone === '6309990810' || cleanId === 'QRT_2' || cleanId.startsWith('QRT_2')) return 'DSP, Women PS';
-    if (cleanPhone === '6309990813' || cleanId === 'QRT_3' || cleanId.startsWith('QRT_3')) return 'DSP (AR), DAR';
-    if (cleanPhone === '6309990804' || cleanId === 'QRT_4' || cleanId.startsWith('QRT_4')) return 'SDPO, Srikakulam';
-    if (cleanPhone === '6309990811' || cleanId === 'QRT_5' || cleanId.startsWith('QRT_5')) return 'SDPO, Tekkali';
+    // 1. Explicit District & Division Heads / DSPs / QRTs (Aligned with 2_Live_Forces_Template.xlsx)
+    if (cleanPhone === '9704452107' || cleanId === 'SP_Srikakulam') return 'SP, Srikakulam';
+    if (cleanPhone === '6309990804' || cleanId === 'QRT_1') return 'SDPO, Srikakulam';
+    if (cleanId === 'QRT_2') return 'DSP (AR), DAR';
+    if (cleanPhone === '6309990805' || cleanId === 'QRT_3') return 'SDPO, Kasibugga';
+    if (cleanPhone === '6309990811' || cleanId === 'QRT_4') return 'SDPO, Tekkali';
+    if (cleanPhone === '6309990810' || cleanId === 'QRT_5') return 'DSP, Women PS';
+    if (cleanPhone === '6309990813') {
+      if (cleanId.startsWith('SF_')) return 'SI, Etcherla PS';
+      return 'DSP (AR), DAR';
+    }
     if (cleanPhone === '7036228899') return 'DSP, CID VSP';
 
-    // 2. Addl. SP & Reserves (Strictly as per Excel: Addl. SP Reserve 1 & 2)
-    if (cleanPhone === '6309990801' || cleanId === 'Addl_SP_Reserve_1') return 'Addl. SP (Admin), Srikakulam';
-    if (cleanPhone === '8008203236' || cleanId === 'Addl_SP_Reserve_2') return 'Addl. SP (V&E), Srikakulam';
-    if (cleanPhone === '9392663604' || cleanId === 'SSF_Meliaputti_2_22' || cleanId === 'HQ_Reserve_1') return 'CI, Control Room';
-    if (cleanPhone === '6309990838' || cleanId === 'HQ_Reserve_2') return 'RI Admin, DAR Srikakulam';
-    if (cleanPhone === '6309990939' || cleanId === 'HQ_Reserve_3') return 'CI, Task Force';
-
-    // 3. Circle Inspectors & Specific Officers (Phase 2 official dataset)
-    if (cleanPhone === '6309990853' || cleanId === 'SF_Etcherla_3_12') return 'SI, Etcherla PS';
-    if (cleanPhone === '6309990935' || cleanId === 'SF_Etcherla_2_11') return 'SI-2, II Town';
-    if (cleanPhone === '6309990879' || cleanId === 'SF_Hiramandalam_2_7') return 'SI, Saravakota PS';
-    if (cleanPhone === '6309990868' || cleanId === 'SF_RANASTHALAM_3_21') return 'SI, Ichapuram Town PS';
-    if (cleanPhone === '6309990946' || cleanId === 'Static_19') return 'SI, SKL I Town PS';
-    if (cleanPhone === '9496507990' || cleanId === 'Static_13') return 'SI, DPTC';
-    if (cleanPhone === '8978681539' || cleanId === 'Static_10') return 'SI, SPF';
-    if (cleanPhone === '9441120377' || cleanId === 'Static_22') return 'SI, CCS';
-    if (cleanPhone === '9440149534' || cleanId === 'Static_25') return 'SI, Control Room';
-    if (cleanPhone === '8074824063' || cleanId === 'Static_26') return 'SI, Marine';
-    if (cleanPhone === '8978681492' || cleanId === 'Static_27') return 'RI, DAR Srikakulam';
-    if (cleanPhone === '9381183025' || cleanId === 'Static_12') return 'SI-2, Etcherla PS';
-    if (cleanPhone === '6309990945' || cleanId === 'SF_Sarubujjili_2_26') return 'SI, Tekkali';
-    if (cleanPhone === '8074843430' || cleanId === 'Static_16') return 'WSI, K MAHALAKSHMI';
-    if (cleanPhone === '6309990864' || cleanId === 'Static_23') return 'SI, Sompeta PS';
-    if (cleanPhone === '9440639158' || cleanId === 'Static_28') return 'SI, Bhavanapadu CSPS';
-    if (cleanPhone === '6309990843' || cleanId === 'SF_Meliaputti_2_14') return 'SI, SKL II Town PS';
-    if (cleanPhone === '7036383969' || cleanId === 'SF_L.N_Peta_1_23') return 'SI, Traffic PS';
-    if (cleanPhone === '9491391739' || cleanId === 'SSF_G.Sigadam_2_4') return 'CI, VR Srikakulam';
-    if (cleanPhone === '9440740864' || cleanId === 'SSF_Ranasthalam_2_16') return 'CI, VR Srikakulam';
-    if (cleanPhone === '6309990866' || cleanId === 'Static_14') return 'SI, Kanchili PS';
-    if (cleanPhone === '8978079866' || cleanId === 'Static_21') return 'SI, Traffic PS';
-    if (cleanPhone === '9441750122' || cleanId === 'RM_Laveru_Route-10_78') return 'SI, DCRB';
-    if (cleanPhone === '9392914712' || cleanId === 'SSF_L.N.Peta_1_19') return 'CI, Marine';
-    if (cleanPhone === '7013269612' || cleanId === 'SSF_Amadalavalasa_3') return 'CI, VR Srikakulam';
-    if (cleanPhone === '6309990831' || cleanId === 'SSF_Amadalavalasa_SBX') return 'CI, SBX';
+    // 2. Addl. SP & Reserve Parties (Strictly as per 2_Live_Forces_Template.xlsx)
+    if (cleanPhone === '6309990801') return 'Addl. SP (Admin), Srikakulam';
+    if (cleanPhone === '8008203236') return 'Addl. SP (V&E), Srikakulam';
+    if (cleanPhone === '9392663604') return 'CI, Control Room';
+    if (cleanPhone === '6309990838') return 'RI Admin, DAR Srikakulam';
+    if (cleanPhone === '6309990939') return 'CI, Task Force';
+    if (cleanPhone === '6309990836') return 'CI, Mahila UPS';
+    if (cleanPhone === '6309990834') return 'CI, DPTC';
+    if (cleanPhone === '9989513203') return 'SI, CCS';
+    if (cleanPhone === '9493279328') return 'RI, DAR Srikakulam';
     if (cleanPhone === '9948597720') return 'CI, VR Srikakulam';
-    if (cleanPhone === '8639521714') return 'HC, BRV PS';
-    if (cleanPhone === '6309990814' || cleanId === 'SSF_Srikakulam_Town_1') return 'CI, Srikakulam Rural';
-    if (cleanPhone === '6309990823' || cleanId === 'SSF_Amadalavalasa_1') return 'CI, Amadalavalasa';
-    if (cleanPhone === '6309990816' || cleanId === 'SSF_Srikakulam_Town_5') return 'CI, JR Puram';
-    if (cleanPhone === '6309990860' || cleanId === 'SSF_Vajrapukotturu_2') return 'CI, Tekkali UPS';
-    if (cleanPhone === '6309990817') return 'CI, Tekkali Rural';
-    if (cleanPhone === '6309990828' || cleanId === 'SSF_Srikakulam_Town_2') return 'CI, Kothuru';
-    if (cleanPhone === '6309990822' || cleanId === 'SSF_KAVITI_2') return 'CI, Pathapatnam';
-    if (cleanPhone === '6309990815' || cleanId === 'SSF_Amadalavalasa_2') return 'CI, Narasannapeta';
-    if (cleanPhone === '6309990825' || cleanId === 'SSF_Palasa_1') return 'CI, Kasibugga PS';
-    if (cleanPhone === '6309990827' || cleanId === 'SSF_Ichapuram_1') return 'CI, Ichapuram';
-    if (cleanPhone === '6309990819' || cleanId === 'SSF_Sompeta_1') return 'CI, Sompeta';
-    if (cleanPhone === '6309990818' || cleanId === 'SSF_Mandasa_1') return 'CI, Kasibugga Rural';
-    if (cleanPhone === '6309990824' || cleanId === 'SSF_Srikakulam_Town_4') return 'CI, SKL II Town PS';
-    if (cleanPhone === '6309990836' || cleanId === 'SSF_Srikakulam_Town_6') return 'WCI, Women PS';
-    if (cleanPhone === '6309990835' || cleanId === 'SSF_Kanchili_1') return 'CI, CCS Srikakulam';
-    if (cleanPhone === '6309990947' || cleanId === 'SSF_Amadalavalasa_2_2' || cleanId === 'SSF_Amadalavalasa_2') return 'CI, Cyber Cell';
-    if (cleanPhone === '6309990833' || cleanId === 'SSF_Mandasa_2' || cleanId === 'SSF_Laveru_1_11' || (unitName && unitName.includes('Laveru') && cleanPhone === '6309990833')) return 'CI, DCRB Srikakulam';
-    if (cleanPhone === '6309990809' || cleanId === 'SSF_Ichapuram_2') return 'CI, Traffic PS';
 
-    // Route Mobile Specific Overrides
-    if (cleanPhone === '6309990880' || cleanId === 'RM_Amadalavalasa_6' || (cleanId.includes('Amadalavalasa') && cleanId.endsWith('_6')) || (mandal === 'Amadalavalasa' && (unitName.includes('RM-6') || String(route).includes('6')))) {
-      return 'SI-Hiramandalam';
+    // 3. Circle Inspectors & Specific Officers (Phone-based strictly; no stale Phase-2 ID overrides)
+    if (cleanPhone === '6309990853') return 'SI, Etcherla PS';
+    if (cleanPhone === '6309990935') {
+      if (cleanId.startsWith('SF_')) return 'WSI, SKL II Town PS';
+      return 'SI, SKL II Town PS';
     }
+    if (cleanPhone === '6309990879') return 'SI, Saravakota PS';
+    if (cleanPhone === '6309990868') return 'SI, Ichapuram Town PS';
+    if (cleanPhone === '6309990946') return 'SI, SKL I Town PS';
+    if (cleanPhone === '9496507990') return 'SI, DPTC';
+    if (cleanPhone === '8978681539') return 'SI, SPF';
+    if (cleanPhone === '9441120377') return 'SI, CCS';
+    if (cleanPhone === '9440149534') return 'SI, Control Room';
+    if (cleanPhone === '8074824063') return 'SI, Marine';
+    if (cleanPhone === '8978681492') return 'RI, DAR Srikakulam';
+    if (cleanPhone === '9381183025') return 'SI-2, Etcherla PS';
+    if (cleanPhone === '6309990945') return 'SI, Tekkali';
+    if (cleanPhone === '8074843430') return 'WSI, K MAHALAKSHMI';
+    if (cleanPhone === '6309990864') return 'SI, Sompeta PS';
+    if (cleanPhone === '9440639158') return 'SI, Bhavanapadu CSPS';
+    if (cleanPhone === '6309990843') return 'SI, SKL II Town PS';
+    if (cleanPhone === '7036383969') return 'SI, Traffic PS';
+    if (cleanPhone === '9491391739') return 'CI, VR Srikakulam';
+    if (cleanPhone === '9440740864') return 'CI, VR Srikakulam';
+    if (cleanPhone === '6309990866') return 'SI, Kanchili PS';
+    if (cleanPhone === '8978079866') return 'SI, Traffic PS';
+    if (cleanPhone === '9441750122') return 'SI, DCRB';
+    if (cleanPhone === '9392914712') return 'CI, Marine';
+    if (cleanPhone === '7013269612') return 'CI, VR Srikakulam';
+    if (cleanPhone === '6309990831') return 'CI, SBX';
+    if (cleanPhone === '8639521714') return 'HC, BRV PS';
+    if (cleanPhone === '6309990814') return 'CI, Srikakulam Rural';
+    if (cleanPhone === '6309990823') return 'CI, Amadalavalasa';
+    if (cleanPhone === '6309990816') return 'CI, JR Puram';
+    if (cleanPhone === '6309990860') return 'CI, Tekkali UPS';
+    if (cleanPhone === '6309990817') return 'CI, Tekkali Rural';
+    if (cleanPhone === '6309990828') return 'CI, Kothuru';
+    if (cleanPhone === '6309990822') return 'CI, Pathapatnam';
+    if (cleanPhone === '6309990815') return 'CI, Narasannapeta';
+    if (cleanPhone === '6309990825') return 'CI, Kasibugga PS';
+    if (cleanPhone === '6309990827') return 'CI, Ichapuram';
+    if (cleanPhone === '6309990819') return 'CI, Sompeta';
+    if (cleanPhone === '6309990818') return 'CI, Kasibugga Rural';
+    if (cleanPhone === '6309990824') return 'CI, SKL II Town PS';
+    if (cleanPhone === '6309990835') return 'CI, CCS Srikakulam';
+    if (cleanPhone === '6309990947') return 'CI, Cyber Cell';
+    if (cleanPhone === '6309990833') return 'CI, DCRB Srikakulam';
+    if (cleanPhone === '6309990809') return 'CI, Traffic PS';
+    if (cleanPhone === '6309990880') return 'SI, Hiramandalam PS';
 
     const defaultPs = mandal ? (mandal.endsWith('PS') ? mandal : `${mandal} PS`) : '';
 
