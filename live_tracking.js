@@ -941,6 +941,7 @@ function createLivePoliceMarkerIcon(catKey, mandal, unitName, isLive, isMoving, 
     }
     badgeText = badgeText.replace(/^(SSF|SF|RM|QRT)\s*:\s*\1\b/i, '$1');
     badgeText = badgeText.replace(/^(SSF|SF|RM|QRT)\s*:\s*(\1-)/i, '$2');
+    badgeText = badgeText.replace(/^Static-\d+\b/i, 'Static');
 
     // Officer Display: NO person names; format as "Rank, PS Name"
     const officerDisp = formatOfficerRankAndPs(rawOfficer, mandal, unitName, '', phone, key);
@@ -1014,7 +1015,7 @@ function buildLivePartyTooltipHtml(key, unit, meta) {
     const speedText = unit.speedKmh > 0 ? (unit.speedKmh + ' km/h (Moving)') : '(Stopped)';
     const rankPs = formatOfficerRankAndPs(unit.officer, unit.mandal, unit.unitName, meta && meta.route, unit.phone, key);
     let title = (unit.unitName || key);
-    title = title.replace(/^(SSF|SF|RM|QRT)\s*:\s*\1\b/i, '$1');
+    title = title.replace(/^(SSF|SF|RM|QRT)\s*:\s*\1\b/i, '$1').replace(/^Static-\d+\b/i, 'Static');
     return '<div style="font-family:sans-serif; font-size:11px; line-height:1.35; color:#0f172a; min-width:180px;">' +
                 '<div style="font-weight:bold; color:' + theme.color + '; border-bottom:1px solid #cbd5e1; padding-bottom:3px; margin-bottom:3px; display:flex; justify-content:space-between; align-items:center;">' +
                     '<span>' + title + '</span>' +
@@ -1033,7 +1034,7 @@ function buildLivePartyPopupHtml(key, unit, meta) {
     const cleanPhone = phone.replace(/\D/g, '').slice(-10);
     const rankPs = formatOfficerRankAndPs(unit.officer, unit.mandal, unit.unitName, meta && meta.route, unit.phone, key);
     let title = (unit.unitName || key);
-    title = title.replace(/^(SSF|SF|RM|QRT)\s*:\s*\1\b/i, '$1');
+    title = title.replace(/^(SSF|SF|RM|QRT)\s*:\s*\1\b/i, '$1').replace(/^Static-\d+\b/i, 'Static');
     
     const callBtn = cleanPhone ? '<a href="tel:' + cleanPhone + '" class="px-2.5 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded font-bold text-xs flex items-center gap-1 shadow-sm"><i class="fa-solid fa-phone"></i> Call</a>' : '';
     const waBtn = cleanPhone ? '<a href="https://wa.me/91' + cleanPhone + '" target="_blank" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded font-bold text-xs flex items-center gap-1 shadow-sm"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>' : '';
@@ -4018,7 +4019,7 @@ window.previewForcesExcelFile = function(input) {
                         else if (categoryKey === 'SSF') routeName = 'SSF-' + (cSsf + 1);
                         else if (categoryKey === 'QRT') routeName = 'QRT-' + (cQrt + 1);
                         else if (categoryKey === 'RESERVE') routeName = 'Reserve-' + (cReserve + 1);
-                        else if (categoryKey === 'STATIC') routeName = 'Static-' + (cStatic + 1);
+                        else if (categoryKey === 'STATIC') routeName = 'Static';
                         else routeName = 'Route-' + (cRm + 1);
                     } else if (/^\d+$/.test(routeName)) {
                         if (categoryKey === 'RM') routeName = 'Route-' + routeName;

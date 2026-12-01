@@ -21,7 +21,7 @@
   <!-- MQTT.js library -->
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <!-- Pre-loaded Forces Data (Routes, SF, SSF, QRTs, Reserve Parties, Static Parties) -->
-  <script src="route_mobiles_data.js?v=20261201_p3_v28"></script>
+  <script src="route_mobiles_data.js?v=20261201_p3_v31"></script>
   <!-- Pre-loaded Srikakulam Mandals GeoJSON Boundaries -->
   <script src="srikakulam_mandals.js?v=20261119_v3"></script>
 
@@ -2148,6 +2148,7 @@
     let cleanUnitName = (unitName || payload.route || 'Duty Force').trim();
     cleanUnitName = cleanUnitName.replace(/^(SSF|SF|RM|QRT)\s*:\s*\1\b/i, '$1');
     cleanUnitName = cleanUnitName.replace(/^(SSF|SF|RM|QRT)\s*:\s*(\1-)/i, '$2');
+    cleanUnitName = cleanUnitName.replace(/^Static-\d+\b/i, 'Static');
 
     // Category styling
     let catColor = '#2563eb'; // blue for Route Mobiles
@@ -2902,7 +2903,7 @@
 
     const unitKey = currentSelectedUnit.id;
     const kmh = (speed || 0) > 0 ? Math.round(speed * 3.6) : 0;
-    const unitTitle = (currentSelectedUnit.unitName || currentSelectedUnit.route || 'మీరు ఇక్కడ ఉన్నారు').replace(/^(SSF|SF|RM|QRT)\s*:\s*\1\b/i, '$1').replace(/^(SSF|SF|RM|QRT)\s*:\s*(\1-)/i, '$2');
+    const unitTitle = (currentSelectedUnit.unitName || currentSelectedUnit.route || 'మీరు ఇక్కడ ఉన్నారు').replace(/^(SSF|SF|RM|QRT)\s*:\s*\1\b/i, '$1').replace(/^(SSF|SF|RM|QRT)\s*:\s*(\1-)/i, '$2').replace(/^Static-\d+\b/i, 'Static');
     updateMyMarkerOnMap(lat, lng, accuracy, unitTitle, bearing, kmh > 0, kmh, currentSelectedUnit.officer, currentSelectedUnit.mandal, currentSelectedUnit.unitName, currentSelectedUnit.route, currentSelectedUnit.phone, currentSelectedUnit.id);
 
     if (!mqttClient) {
