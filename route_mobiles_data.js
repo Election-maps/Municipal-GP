@@ -1515,8 +1515,8 @@ window.ROUTE_MOBILES_DATA = [
     "route": "SF-3",
     "unitName": "SF-3 (Gangaram)",
     "hq": "Gangaram",
-    "officer": "SI, Etcherla, G.Laxmanarao, 6309990813",
-    "phone": "6309990813",
+    "officer": "SI, Etcherla, G.Laxmanarao, 6309990853",
+    "phone": "6309990853",
     "supporting": "Savara Naresh, RPC-2501, 7989824264, R.Sathibabu, APSP PC - 138, 9533136483, J.V.Ramana, HG -663, 6281793670",
     "pollingStations": "GP: Gangaram"
   },
