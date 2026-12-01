@@ -1668,7 +1668,7 @@
     '6309990886': { id: 'SUPV_6309990886', category: 'Reserve Parties', categoryKey: 'RESERVE', mandal: 'District HQ', route: 'SB Team', unitName: 'CIs SB TEAM', officer: 'CI, SB Team', phone: '6309990886', isSupervisory: true },
     '8919647544': { id: 'SUPV_8919647544', category: 'Reserve Parties', categoryKey: 'RESERVE', mandal: 'District HQ', route: 'Task Force CI', unitName: 'Task Force CI Team', officer: 'CI, Task Force', phone: '8919647544', isSupervisory: true },
     '9704789489': { id: 'SUPV_9704789489', category: 'Reserve Parties', categoryKey: 'RESERVE', mandal: 'District HQ', route: 'RI Admin', unitName: 'RI Admin Team', officer: 'RI Admin, DAR', phone: '9704789489', isSupervisory: true },
-    '8978681391': { id: 'SUPV_8978681391', category: 'Reserve Parties', categoryKey: 'RESERVE', mandal: 'District HQ', route: 'Inspector, SPF, VSP', unitName: 'Inspector, SPF, VSP', officer: 'Inspector, SPF, VSP', phone: '8978681391', isSupervisory: true }
+    '8978681391': { id: 'SUPV_8978681391', category: 'Special Striking Forces', categoryKey: 'SSF', mandal: 'Nandigam', route: 'SSF-1', unitName: 'SSF-1 (Nandigam)', hq: 'Nandigam PS, Nandigam', officer: 'Inspector, SPF, VSP, 8978681391', phone: '8978681391', supporting: '', pollingStations: 'Nandigam PS, Nandigam', isSupervisory: true }
   };
 
   function getPartyUnitMeta(unitId, phone) {
@@ -3449,7 +3449,7 @@
 
     selUnit.addEventListener('change', () => {
       const selectedId = selUnit.value;
-      const unit = allUnitsData.find(u => u.id === selectedId);
+      const unit = allUnitsData.find(u => u.id === selectedId) || Object.values(SUPERVISORY_FALLBACK_UNITS).find(u => u.id === selectedId);
       renderUnitPreview(unit);
     });
 
@@ -5026,18 +5026,24 @@
     } else if (isSdpo) {
       const monCfg = SDPO_MONITORS[enteredPhone];
       const monName = monCfg ? monCfg.name : 'సూపర్‌వైజరీ అధికారి';
-      assignedUnit = {
-        id: 'SUPV_' + enteredPhone,
-        category: 'Reserve Parties',
-        categoryKey: 'RESERVE',
-        mandal: 'District HQ',
-        route: 'District Head',
-        unitName: monName,
-        officer: `${monName}, ${enteredPhone}`,
-        phone: enteredPhone,
-        supporting: ''
-      };
-      officerDisplayName = `${monName} (${enteredPhone})`;
+      const fallbackUnit = SUPERVISORY_FALLBACK_UNITS[enteredPhone];
+      if (fallbackUnit) {
+        assignedUnit = Object.assign({}, fallbackUnit);
+        officerDisplayName = fallbackUnit.officer || `${monName} (${enteredPhone})`;
+      } else {
+        assignedUnit = {
+          id: 'SUPV_' + enteredPhone,
+          category: 'Reserve Parties',
+          categoryKey: 'RESERVE',
+          mandal: 'District HQ',
+          route: 'District Head',
+          unitName: monName,
+          officer: `${monName}, ${enteredPhone}`,
+          phone: enteredPhone,
+          supporting: ''
+        };
+        officerDisplayName = `${monName} (${enteredPhone})`;
+      }
     } else {
       officerDisplayName = `పోలీస్ ఆఫీసర్ (${enteredPhone})`;
     }
@@ -5104,11 +5110,25 @@
       }
     }
 
-    // Auto-select unit if matched
+    // Auto-select unit if matched (including designated supervisory units not in allUnitsData)
     if (assignedUnit) {
       selCategory.value = assignedUnit.category;
       populateMandals(assignedUnit.category, assignedUnit.mandal);
+      if (assignedUnit.mandal && !Array.from(selMandal.options).some(o => o.value === assignedUnit.mandal)) {
+        const mOpt = document.createElement('option');
+        mOpt.value = assignedUnit.mandal;
+        mOpt.innerText = assignedUnit.mandal;
+        selMandal.appendChild(mOpt);
+        selMandal.value = assignedUnit.mandal;
+      }
       populateUnits(assignedUnit.category, assignedUnit.mandal, assignedUnit.id);
+      if (assignedUnit.id && !Array.from(selUnit.options).some(o => o.value === assignedUnit.id)) {
+        const uOpt = document.createElement('option');
+        uOpt.value = assignedUnit.id;
+        uOpt.innerText = `${assignedUnit.unitName} (${(assignedUnit.officer || '').substring(0, 28)})`;
+        selUnit.appendChild(uOpt);
+        selUnit.value = assignedUnit.id;
+      }
       renderUnitPreview(assignedUnit);
     }
 
@@ -5214,17 +5234,27 @@
           if (!targetUnit && isSdpo) {
             const monCfg = SDPO_MONITORS[session.phone];
             const monName = monCfg ? monCfg.name : 'సూపర్‌వైజరీ అధికారి';
-            targetUnit = {
-              id: 'SUPV_' + session.phone,
-              category: 'Reserve Parties',
-              categoryKey: 'RESERVE',
-              mandal: 'District HQ',
-              route: 'District Head',
-              unitName: monName,
-              officer: `${monName}, ${session.phone}`,
-              phone: session.phone,
-              supporting: ''
-            };
+            const fallbackUnit = SUPERVISORY_FALLBACK_UNITS[session.phone];
+            if (fallbackUnit) {
+              targetUnit = Object.assign({}, fallbackUnit);
+              session.unitId = targetUnit.id;
+              session.category = targetUnit.category;
+              session.mandal = targetUnit.mandal;
+              session.officerName = targetUnit.officer;
+              try { localStorage.setItem('skl_officer_session', JSON.stringify(session)); } catch (e) {}
+            } else {
+              targetUnit = {
+                id: 'SUPV_' + session.phone,
+                category: 'Reserve Parties',
+                categoryKey: 'RESERVE',
+                mandal: 'District HQ',
+                route: 'District Head',
+                unitName: monName,
+                officer: `${monName}, ${session.phone}`,
+                phone: session.phone,
+                supporting: ''
+              };
+            }
           }
           applyLoggedInState(targetUnit, matched);
           return true;

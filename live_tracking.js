@@ -68,7 +68,7 @@ const SUPERVISORY_FALLBACK_UNITS = {
     '6309990886': { id: 'SUPV_6309990886', category: 'Reserve Parties', categoryKey: 'RESERVE', mandal: 'District HQ', route: 'SB Team', unitName: 'CIs SB TEAM', officer: 'CI, SB Team', phone: '6309990886', isSupervisory: true },
     '8919647544': { id: 'SUPV_8919647544', category: 'Reserve Parties', categoryKey: 'RESERVE', mandal: 'District HQ', route: 'Task Force CI', unitName: 'Task Force CI Team', officer: 'CI, Task Force', phone: '8919647544', isSupervisory: true },
     '9704789489': { id: 'SUPV_9704789489', category: 'Reserve Parties', categoryKey: 'RESERVE', mandal: 'District HQ', route: 'RI Admin', unitName: 'RI Admin Team', officer: 'RI Admin, DAR', phone: '9704789489', isSupervisory: true },
-    '8978681391': { id: 'SUPV_8978681391', category: 'Reserve Parties', categoryKey: 'RESERVE', mandal: 'District HQ', route: 'Inspector, SPF, VSP', unitName: 'Inspector, SPF, VSP', officer: 'Inspector, SPF, VSP', phone: '8978681391', isSupervisory: true }
+    '8978681391': { id: 'SUPV_8978681391', category: 'Special Striking Forces', categoryKey: 'SSF', mandal: 'Nandigam', route: 'SSF-1', unitName: 'SSF-1 (Nandigam)', hq: 'Nandigam PS, Nandigam', officer: 'Inspector, SPF, VSP, 8978681391', phone: '8978681391', supporting: '', pollingStations: 'Nandigam PS, Nandigam', isSupervisory: true }
 };
 
 // Forces metadata lookup from route_mobiles_data.js (Official Forces Dataset + Supervisory Heads)
