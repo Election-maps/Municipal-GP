@@ -60,12 +60,22 @@ try {
     console.warn('[LiveForces] Could not load forces from LocalStorage', e);
 }
 
-// Forces metadata lookup from route_mobiles_data.js (Strictly 170 Units from Routes, SF, SSF, QRTs, Reserve Parties, Static - M & GP 2511-14.xlsx)
+// Supervisory officers authorized in NETRA APK (SP / Special Teams) who may not be listed in ROUTE_MOBILES_DATA
+const SUPERVISORY_FALLBACK_UNITS = {
+    '9704452107': { id: 'SUPV_9704452107', category: 'Reserve Parties', categoryKey: 'RESERVE', mandal: 'District HQ', route: 'District Head', unitName: 'SP, Srikakulam', officer: 'SP, Srikakulam', phone: '9704452107', isSupervisory: true },
+    '9494694956': { id: 'SUPV_9494694956', category: 'QRTs', categoryKey: 'QRT', mandal: 'District HQ', route: 'SWAT Team-1', unitName: 'VAJRA/GAS/SWAT TEAM - 1', officer: 'M. Sudhakar, Traffic PS', phone: '9494694956', isSupervisory: true },
+    '9182312965': { id: 'SUPV_9182312965', category: 'QRTs', categoryKey: 'QRT', mandal: 'District HQ', route: 'SWAT Team-2', unitName: 'VAJRA/GAS/SWAT TEAM - 2', officer: 'P. Appalareddy', phone: '9182312965', isSupervisory: true },
+    '6309990886': { id: 'SUPV_6309990886', category: 'Reserve Parties', categoryKey: 'RESERVE', mandal: 'District HQ', route: 'SB Team', unitName: 'CIs SB TEAM', officer: 'CI, SB Team', phone: '6309990886', isSupervisory: true },
+    '8919647544': { id: 'SUPV_8919647544', category: 'Reserve Parties', categoryKey: 'RESERVE', mandal: 'District HQ', route: 'Task Force CI', unitName: 'Task Force CI Team', officer: 'CI, Task Force', phone: '8919647544', isSupervisory: true },
+    '9704789489': { id: 'SUPV_9704789489', category: 'Reserve Parties', categoryKey: 'RESERVE', mandal: 'District HQ', route: 'RI Admin', unitName: 'RI Admin Team', officer: 'RI Admin, DAR', phone: '9704789489', isSupervisory: true }
+};
+
+// Forces metadata lookup from route_mobiles_data.js (Official Forces Dataset + Supervisory Heads)
 function getPartyUnitMeta(unitId, phone) {
     if (!window.ROUTE_MOBILES_DATA || !Array.isArray(window.ROUTE_MOBILES_DATA)) return null;
     let cleanId = String(unitId || '').trim().toLowerCase();
     let cleanPh = String(phone || '').replace(/\D/g, '').slice(-10);
-    if (!cleanPh && cleanId.includes('phone_')) {
+    if (!cleanPh && (cleanId.includes('phone_') || cleanId.startsWith('supv_'))) {
         cleanPh = cleanId.replace(/\D/g, '').slice(-10);
     }
     // 1. Prioritize Direct Unit ID match
@@ -93,6 +103,11 @@ function getPartyUnitMeta(unitId, phone) {
             return u && String(u.supporting || '').replace(/\D/g, '').includes(cleanPh);
         });
         if (bySupporting) return bySupporting;
+
+        // 3. Supervisory fallback (SP / Special Teams logged in via NETRA APK)
+        if (SUPERVISORY_FALLBACK_UNITS[cleanPh]) {
+            return SUPERVISORY_FALLBACK_UNITS[cleanPh];
+        }
     }
     return null;
 }
@@ -149,8 +164,8 @@ function getActiveMobileUnitsSet(ignoreCategoryFilter = true) {
         const meta = u.meta || getPartyUnitMeta(u.key || k, u.phone);
         if (!meta || !meta.id) continue;
 
-        // Must be one of the official mobile units (Routes, SF, SSF, QRT, Reserve)
-        if (!officialMobileIds.has(meta.id)) continue;
+        // Must be one of the official mobile/static units or authorized supervisory heads
+        if (!officialMobileIds.has(meta.id) && !meta.isSupervisory) continue;
 
         // Category filter check (only if category filtering is requested, e.g. for filtered map layer views)
         if (!ignoreCategoryFilter) {
@@ -501,7 +516,8 @@ function initLiveMQTT() {
             }
         });
 
-        window.liveMqttClient.on('message', function(topic, message) {
+        window.liveMqttClient.on('message', function(topic, message, packet) {
+            const isRetained = !!(packet && packet.retain);
             try {
                 const str = message.toString().trim();
                 if (!str) return;
@@ -632,8 +648,10 @@ function initLiveMQTT() {
                         pktTime *= 1000;
                     }
                     const now = Date.now();
-                    // Reject stale packets older than active expiry window (24 hours matches NETRA APK)
-                    if (pktTime > 0 && (now - pktTime) > LIVE_UNIT_EXPIRY_MS) {
+                    // Only enforce timestamp staleness on RETAINED broker messages.
+                    // Live real-time messages (!isRetained) just arrived right now, so normalize
+                    // clock skew between the officer's phone and the Control Room PC!
+                    if (isRetained && pktTime > 0 && (now - pktTime) > LIVE_UNIT_EXPIRY_MS) {
                         if (window.livePartyMarkers && (window.livePartyMarkers[unitMeta.id] || window.livePartyMarkers[unitKey])) {
                             removeLivePartyUnit(unitMeta.id);
                             removeLivePartyUnit(unitKey);
@@ -641,14 +659,20 @@ function initLiveMQTT() {
                         return;
                     }
 
+                    const effectivePktTime = isRetained ? (pktTime > 0 ? pktTime : now) : now;
+
                     // Check if unit was recently cleared by Control Room
                     const cleanPh = payload.phone ? String(payload.phone).replace(/\D/g, '').slice(-10) : '';
                     const lastClrTime = window.clearedUnitsMap ? (window.clearedUnitsMap[unitMeta.id] || (cleanPh ? window.clearedUnitsMap['phone_' + cleanPh] : 0) || 0) : 0;
-                    if (lastClrTime > 0 && pktTime <= lastClrTime + 5000) {
+                    if (lastClrTime > 0 && effectivePktTime <= lastClrTime + 5000) {
                         // Drop retransmitted packet for cleared unit
                         return;
                     }
 
+                    if (!isRetained) {
+                        payload._isLiveRealtime = true;
+                        payload.lastUpdated = now;
+                    }
                     updateLivePartyUnitOnMap(unitMeta.id, payload);
                 }
             } catch (e) {
@@ -684,20 +708,31 @@ function updateLivePartyUnitOnMap(key, data) {
     const lng = parseFloat(data.longitude || data.lng);
     if (isNaN(lat) || isNaN(lng) || lat === 0 || lng === 0) return;
 
-    // Filter erratic / coarse cell tower fixes (> 40m accuracy)
-    const rawAcc = parseFloat(data.accuracy || 10);
-    if (!isNaN(rawAcc) && rawAcc > 40) return;
-
-    // STRICT PHASE-2 FILTER: ONLY units present in official 2. Force - GP Election Phase-2-2026 on 28-11-2026 (ROUTE_MOBILES_DATA) are allowed!
+    // Resolve official unit metadata FIRST so accuracy & duplicate checks use canonical ID
     const meta = getPartyUnitMeta(key, data.phone);
     if (!meta || !meta.id) {
-        // Discard units from old phases (e.g. Ragoulu, TPM School), old tests, or non-Phase-2 units
         if (window.livePartyMarkers && window.livePartyMarkers[key]) {
             removeLivePartyUnit(key);
         }
         return;
     }
     const effectiveKey = meta.id;
+
+    // SMART ACCURACY FILTER:
+    // Allow GPS & indoor polling-booth Network/Wi-Fi fixes up to 350m so officers starting
+    // live location indoors immediately appear on the Live Route Map.
+    // Only discard wild cell-tower jumps (> 350m), or coarse (> 100m) readings when we already
+    // have a sharp GPS fix (<= 40m) within the last 30s (still refreshing heartbeat).
+    const rawAcc = parseFloat(data.accuracy || 10);
+    if (!isNaN(rawAcc) && rawAcc > 350) return;
+    const existingForAcc = window.livePartyMarkers && window.livePartyMarkers[effectiveKey];
+    if (existingForAcc && !isNaN(rawAcc) && rawAcc > 100 &&
+        existingForAcc.accuracy <= 40 &&
+        (Date.now() - Number(existingForAcc.lastUpdated || 0)) < 30000) {
+        existingForAcc.lastUpdated = Date.now();
+        saveLiveUnitsToCache();
+        return;
+    }
 
     // Clean up older duplicate alias marker if key differs (e.g. phone_... vs unit ID)
     if (effectiveKey !== key && window.livePartyMarkers && window.livePartyMarkers[key]) {
@@ -715,7 +750,7 @@ function updateLivePartyUnitOnMap(key, data) {
     const bearing = parseFloat(data.bearing || 0);
     const accuracy = parseFloat(data.accuracy || 10);
     const now = Date.now();
-    let rawTime = Number(data.lastUpdated || data.timestamp || now);
+    let rawTime = data._isLiveRealtime ? now : Number(data.lastUpdated || data.timestamp || now);
     if (rawTime > 0 && rawTime < 1e11) rawTime *= 1000;
     if (isNaN(rawTime) || rawTime <= 0 || rawTime > now + 60000) {
         rawTime = now;

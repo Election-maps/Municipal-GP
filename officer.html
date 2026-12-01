@@ -1649,11 +1649,20 @@
     return 'RM';
   }
 
+  const SUPERVISORY_FALLBACK_UNITS = {
+    '9704452107': { id: 'SUPV_9704452107', category: 'Reserve Parties', categoryKey: 'RESERVE', mandal: 'District HQ', route: 'District Head', unitName: 'SP, Srikakulam', officer: 'SP, Srikakulam', phone: '9704452107', isSupervisory: true },
+    '9494694956': { id: 'SUPV_9494694956', category: 'QRTs', categoryKey: 'QRT', mandal: 'District HQ', route: 'SWAT Team-1', unitName: 'VAJRA/GAS/SWAT TEAM - 1', officer: 'M. Sudhakar, Traffic PS', phone: '9494694956', isSupervisory: true },
+    '9182312965': { id: 'SUPV_9182312965', category: 'QRTs', categoryKey: 'QRT', mandal: 'District HQ', route: 'SWAT Team-2', unitName: 'VAJRA/GAS/SWAT TEAM - 2', officer: 'P. Appalareddy', phone: '9182312965', isSupervisory: true },
+    '6309990886': { id: 'SUPV_6309990886', category: 'Reserve Parties', categoryKey: 'RESERVE', mandal: 'District HQ', route: 'SB Team', unitName: 'CIs SB TEAM', officer: 'CI, SB Team', phone: '6309990886', isSupervisory: true },
+    '8919647544': { id: 'SUPV_8919647544', category: 'Reserve Parties', categoryKey: 'RESERVE', mandal: 'District HQ', route: 'Task Force CI', unitName: 'Task Force CI Team', officer: 'CI, Task Force', phone: '8919647544', isSupervisory: true },
+    '9704789489': { id: 'SUPV_9704789489', category: 'Reserve Parties', categoryKey: 'RESERVE', mandal: 'District HQ', route: 'RI Admin', unitName: 'RI Admin Team', officer: 'RI Admin, DAR', phone: '9704789489', isSupervisory: true }
+  };
+
   function getPartyUnitMeta(unitId, phone) {
     if (typeof allUnitsData === 'undefined' || !Array.isArray(allUnitsData)) return null;
     let cleanId = String(unitId || '').trim().toLowerCase();
     let cleanPh = String(phone || '').replace(/\D/g, '').slice(-10);
-    if (!cleanPh && cleanId.includes('phone_')) {
+    if (!cleanPh && (cleanId.includes('phone_') || cleanId.startsWith('supv_'))) {
       cleanPh = cleanId.replace(/\D/g, '').slice(-10);
     }
     // 1. Prioritize Direct Unit ID match
@@ -1681,6 +1690,10 @@
         u && String(u.supporting || '').replace(/\D/g, '').includes(cleanPh)
       );
       if (bySupporting) return bySupporting;
+
+      if (SUPERVISORY_FALLBACK_UNITS[cleanPh]) {
+        return SUPERVISORY_FALLBACK_UNITS[cleanPh];
+      }
     }
     return null;
   }
@@ -2042,7 +2055,7 @@
     return formatOfficerRankAndPs(rawOfficer, mandal, unitName, route, phone, effId);
   }
 
-  function handleSdpoSubordinateLocationUpdate(payload, autoUpdateUI = true) {
+  function handleSdpoSubordinateLocationUpdate(payload, autoUpdateUI = true, isRetained = true) {
     if (!payload) return;
 
     const rawLat = payload.lat !== undefined ? payload.lat : payload.latitude;
@@ -2053,7 +2066,7 @@
     const rawKey = payload.unitId || payload.id || (payload.phone ? 'phone_' + normalizePhone(payload.phone) : null);
     if (!rawKey) return;
 
-    // STRICT PHASE-2 FILTER: Resolve official unit metadata (strictly 2. Force - GP Election Phase-2-2026 on 28-11-2026)
+    // Resolve official unit metadata (Official Forces Dataset + Supervisory Heads)
     const resolvedUnit = getPartyUnitMeta(rawKey, payload.phone);
     if (!resolvedUnit || !resolvedUnit.id) {
       if (sdpoSubordinateMarkers[rawKey]) {
@@ -2064,17 +2077,20 @@
     }
     const unitKey = resolvedUnit.id;
 
-    // STRICT 10-MINUTE FRESHNESS CHECK: Discard stale/offline packets (strictly identical to Link)
+    // STRICT 10-MINUTE FRESHNESS CHECK on retained/cached packets; live non-retained packets use now() to avoid phone clock skew
     const now = Date.now();
-    let pktTime = Number(payload.lastUpdated || payload.timestamp || now);
+    let pktTime = isRetained ? Number(payload.lastUpdated || payload.timestamp || now) : now;
     if (pktTime > 0 && pktTime < 1e11) pktTime *= 1000;
-    if (pktTime > 0 && (now - pktTime) > LIVE_UNIT_EXPIRY_MS) {
+    if (isRetained && pktTime > 0 && (now - pktTime) > LIVE_UNIT_EXPIRY_MS) {
       if (sdpoSubordinateMarkers[unitKey]) {
         try { officerMap.removeLayer(sdpoSubordinateMarkers[unitKey].marker); } catch (e) {}
         delete sdpoSubordinateMarkers[unitKey];
         updateSdpoActiveOfficerCountUI();
       }
       return;
+    }
+    if (!isRetained) {
+      payload.lastUpdated = now;
     }
 
     // Clean up older duplicate alias marker if key differs (e.g. phone_... vs official unit ID)
@@ -2532,13 +2548,13 @@
     }
   }, 45000);
 
-  // Periodic cleanup of offline markers (>2 hours)
+  // Periodic cleanup of offline markers (>10 mins, strictly matching Web Dashboard)
   setInterval(() => {
     if (!currentLoggedInOfficer && !isSdpoLoggedIn()) return;
     const now = Date.now();
     let changed = false;
     for (const key in sdpoSubordinateMarkers) {
-      if (now - sdpoSubordinateMarkers[key].lastUpdated > 2 * 60 * 60 * 1000) {
+      if (now - sdpoSubordinateMarkers[key].lastUpdated > LIVE_UNIT_EXPIRY_MS) {
         try { officerMap.removeLayer(sdpoSubordinateMarkers[key].marker); } catch (e) {}
         delete sdpoSubordinateMarkers[key];
         changed = true;
@@ -2771,9 +2787,15 @@
 
       // Subscribe to live locations of subordinate & mobile duty officers (Routes, SF, SSF, QRT, Reserve, Static)
       setupSdpoMqttSubscriptions();
+
+      // Immediately flush latest GPS fix if officer already pressed Start before MQTT finished connecting
+      if (isTracking && currentSelectedUnit && lastLat !== null && lastLng !== null) {
+        publishMyLocation(lastLat, lastLng, lastSpeed, lastAccuracy, totalDistanceTraveled, lastBearing);
+      }
     });
 
-    mqttClient.on('message', (t, msg) => {
+    mqttClient.on('message', (t, msg, packet) => {
+      const isRetained = !!(packet && packet.retain);
       try {
         const str = msg.toString().trim();
         if (!str) {
@@ -2793,7 +2815,7 @@
 
         // Subordinate & Mobile Force Officers Live Location Update
         if (t.includes('/locations') || t.includes('/officer/')) {
-          handleSdpoSubordinateLocationUpdate(payload);
+          handleSdpoSubordinateLocationUpdate(payload, true, isRetained);
         } else if (t.includes('/units_sync') || payload.type === 'units_snapshot') {
           if (payload.action === 'clear_all' || payload.type === 'clear_all') {
             for (const k in sdpoSubordinateMarkers) {
@@ -2872,9 +2894,20 @@
   initMQTT();
 
   function publishMyLocation(lat, lng, speed, accuracy, distTraveled, bearing) {
-    if (!mqttClient || !mqttClient.connected || !currentSelectedUnit) return;
+    if (!currentSelectedUnit) return;
 
     const unitKey = currentSelectedUnit.id;
+    const kmh = (speed || 0) > 0 ? Math.round(speed * 3.6) : 0;
+    const unitTitle = (currentSelectedUnit.unitName || currentSelectedUnit.route || 'మీరు ఇక్కడ ఉన్నారు').replace(/^(SSF|SF|RM|QRT)\s*:\s*\1\b/i, '$1').replace(/^(SSF|SF|RM|QRT)\s*:\s*(\1-)/i, '$2');
+    updateMyMarkerOnMap(lat, lng, accuracy, unitTitle, bearing, kmh > 0, kmh, currentSelectedUnit.officer, currentSelectedUnit.mandal, currentSelectedUnit.unitName, currentSelectedUnit.route, currentSelectedUnit.phone, currentSelectedUnit.id);
+
+    if (!mqttClient) {
+      initMQTT();
+      return;
+    }
+    if (!mqttClient.connected) {
+      return; // Will auto-flush immediately in mqttClient.on('connect')
+    }
 
     const payload = {
       type: 'location',
@@ -2908,10 +2941,6 @@
     // General broadcast
     const generalTopic = `srikakulam_police_tracker/${roomCode}/locations`;
     mqttClient.publish(generalTopic, JSON.stringify(payload), { qos: 0 });
-
-    const kmh = (speed || 0) > 0 ? Math.round(speed * 3.6) : 0;
-    const unitTitle = (currentSelectedUnit.unitName || currentSelectedUnit.route || 'మీరు ఇక్కడ ఉన్నారు').replace(/^(SSF|SF|RM|QRT)\s*:\s*\1\b/i, '$1').replace(/^(SSF|SF|RM|QRT)\s*:\s*(\1-)/i, '$2');
-    updateMyMarkerOnMap(lat, lng, accuracy, unitTitle, bearing, kmh > 0, kmh, currentSelectedUnit.officer, currentSelectedUnit.mandal, currentSelectedUnit.unitName, currentSelectedUnit.route, currentSelectedUnit.phone, currentSelectedUnit.id);
   }
 
   // -------------------------------------------------------------
@@ -3072,11 +3101,17 @@
     const timeDelta = Math.max(0.5, (now - (lastStepTime || (now - 1800))) / 1000);
     lastGpsTimestamp = now;
 
-    // REALISTIC ACCURACY FILTER:
-    // Drop absurd cell-tower jumps (> 120m accuracy).
-    // Real GPS outdoors is 3-20m; indoors at polling booths & under concrete roofs it is 25-100m.
-    if (accuracy && accuracy > 120) {
+    // SMART ACCURACY FILTER:
+    // Drop wild cell-tower jumps (> 350m accuracy).
+    // Accept GPS (3-40m) and indoor polling-booth Network/Wi-Fi fixes (40-350m) so tracking
+    // starts immediately even inside concrete buildings/offices.
+    if (accuracy && accuracy > 350) {
       console.warn('Dropped wild inaccurate cell-tower fix: accuracy=' + accuracy + 'm');
+      return;
+    }
+    // If we already got a sharp GPS fix (<= 40m) within the last 20s, ignore coarser (> 100m) readings
+    if (lastLat !== null && lastLng !== null && accuracy && accuracy > 100 && lastAccuracy <= 40 && (now - lastStepTime) < 20000) {
+      publishMyLocation(lastLat, lastLng, lastSpeed, lastAccuracy, totalDistanceTraveled, lastBearing);
       return;
     }
 
@@ -3216,12 +3251,42 @@
       }
     }
 
-    // 1. Immediate initial GPS fix
+    // Ensure MQTT connection is active immediately
+    if (!mqttClient || !mqttClient.connected) {
+      initMQTT();
+    }
+
+    // Helper for indoor/network fallback if high-accuracy satellite GPS takes time indoors
+    function requestIndoorFallbackFix(reason) {
+      if (!isTracking) return;
+      navigator.geolocation.getCurrentPosition(
+        (pos) => handleNewGpsFix(pos, 'fallback_' + reason),
+        (err) => console.warn('Fallback GPS query warning (' + reason + '):', err),
+        { enableHighAccuracy: false, maximumAge: 120000, timeout: 10000 }
+      );
+    }
+
+    // 0. If we already have a recent cached fix from this session, seed immediately so officer appears within 1 second
+    if (lastKnownPosition && lastKnownPosition.coords && (Date.now() - (lastKnownPosition.timestamp || 0)) < 5 * 60 * 1000) {
+      handleNewGpsFix(lastKnownPosition, 'cached_seed');
+    }
+
+    // 1. Immediate initial GPS fix (with automatic indoor/network fallback on timeout/error)
     navigator.geolocation.getCurrentPosition(
       (pos) => handleNewGpsFix(pos, 'init'),
-      (err) => console.warn('Initial GPS query warning:', err),
-      { enableHighAccuracy: true, maximumAge: 0, timeout: 7000 }
+      (err) => {
+        console.warn('Initial GPS query warning:', err);
+        requestIndoorFallbackFix('init_err');
+      },
+      { enableHighAccuracy: true, maximumAge: 15000, timeout: 7000 }
     );
+
+    // 1b. If still no fix after 3 seconds (e.g. sitting indoors), trigger instant network-assisted fallback
+    setTimeout(() => {
+      if (isTracking && lastLat === null && lastLng === null) {
+        requestIndoorFallbackFix('3s_indoor');
+      }
+    }, 3000);
 
     // 2. Continuous watchPosition
     const watchOpts = {
@@ -3237,33 +3302,36 @@
         if (err.code === err.PERMISSION_DENIED) {
           alert("లొకేషన్ అనుమతి నిరాకరించబడింది. మొబైల్ సెట్టింగ్స్‌లో GPS లొకేషన్ ఆన్ చేసి పర్మిషన్ ఇవ్వండి.");
           stopTracking();
+        } else if (lastLat === null && lastLng === null) {
+          requestIndoorFallbackFix('watch_err');
         }
       },
       watchOpts
     );
 
-    // 3. Active Polling Pulse every 1.8 seconds for smooth movement stream
+    // 3. Active Polling Pulse every 2 seconds for smooth movement stream
     if (pollInterval) clearInterval(pollInterval);
     pollInterval = setInterval(() => {
       if (!isTracking) return;
       navigator.geolocation.getCurrentPosition(
         (pos) => handleNewGpsFix(pos, 'poll_pulse'),
         (err) => {
-          // If watch hasn't fired in > 7 seconds, restart watchPosition
+          // If watch hasn't fired in > 7 seconds, try indoor fallback & restart watchPosition
           if (Date.now() - lastGpsTimestamp > 7000 && isTracking) {
+            requestIndoorFallbackFix('poll_stale');
             try {
               if (watchId !== null) navigator.geolocation.clearWatch(watchId);
               watchId = navigator.geolocation.watchPosition(
                 (pos) => handleNewGpsFix(pos, 'watch_restart'),
                 (e) => {},
-                { enableHighAccuracy: true, maximumAge: 0, timeout: 6000 }
+                { enableHighAccuracy: true, maximumAge: 5000, timeout: 8000 }
               );
             } catch(e) {}
           }
         },
-        { enableHighAccuracy: true, maximumAge: 0, timeout: 4000 }
+        { enableHighAccuracy: true, maximumAge: 2000, timeout: 5000 }
       );
-    }, 1800);
+    }, 2000);
 
     // 4. Periodically renew Wake Lock every 25 seconds
     if (wakeLockRenewTimer) clearInterval(wakeLockRenewTimer);

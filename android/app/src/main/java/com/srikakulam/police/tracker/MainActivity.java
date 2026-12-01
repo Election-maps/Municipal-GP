@@ -166,7 +166,7 @@ public class MainActivity extends AppCompatActivity {
         requestBatteryOptimizationExemption();
         checkGpsEnabled();
 
-        String appUrl = "https://election-maps.github.io/Municipal-GP/officer.html?app=native&v=2.0.17_phase3";
+        String appUrl = "https://election-maps.github.io/Municipal-GP/officer.html?app=native&v=2.0.18_phase3";
         webView.clearCache(true);
         webView.loadUrl(appUrl);
     }

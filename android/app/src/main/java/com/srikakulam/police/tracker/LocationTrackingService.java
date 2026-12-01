@@ -158,6 +158,11 @@ public class LocationTrackingService extends Service implements LocationListener
 
                     String commandTopic = "srikakulam_police_tracker/" + roomCode + "/control_command";
                     mqttClient.subscribe(commandTopic, 1);
+
+                    // Flush latest fix immediately once MQTT finishes connecting
+                    if (isRunning && lastLat != 0 && lastLng != 0) {
+                        publishLocation(lastLat, lastLng, 0.0f, lastAccuracy > 0 ? lastAccuracy : 15.0f, lastBearing, false);
+                    }
                 } catch (Exception e) {
                     Log.e(TAG, "MQTT Connection error: " + e.getMessage());
                 }
@@ -271,12 +276,38 @@ public class LocationTrackingService extends Service implements LocationListener
     private void startGpsUpdates() {
         try {
             if (locationManager != null) {
-                // 1. High precision satellite GPS
+                // 0. Immediately seed from fresh LastKnownLocation (GPS / Network) so stationary/indoor officers appear within 1 second
+                Location bestLast = null;
+                long now = System.currentTimeMillis();
+                String[] providers = new String[]{
+                        LocationManager.GPS_PROVIDER,
+                        LocationManager.NETWORK_PROVIDER,
+                        LocationManager.PASSIVE_PROVIDER
+                };
+                for (String p : providers) {
+                    try {
+                        Location loc = locationManager.getLastKnownLocation(p);
+                        if (loc != null && loc.getLatitude() != 0 && loc.getLongitude() != 0) {
+                            long ageMs = Math.abs(now - loc.getTime());
+                            float acc = loc.getAccuracy();
+                            if (ageMs <= 10 * 60 * 1000L && acc > 0 && acc <= 350.0f) {
+                                if (bestLast == null || acc < bestLast.getAccuracy() || loc.getTime() > bestLast.getTime() + 30000L) {
+                                    bestLast = loc;
+                                }
+                            }
+                        }
+                    } catch (Exception ignored) {}
+                }
+                if (bestLast != null) {
+                    onLocationChanged(bestLast);
+                }
+
+                // 1. High precision satellite GPS (minDistance = 0f so stationary officers also receive fixes)
                 if (locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
                     locationManager.requestLocationUpdates(
                             LocationManager.GPS_PROVIDER,
                             1500L,
-                            0.5f,
+                            0f,
                             this
                     );
                 }
@@ -285,7 +316,7 @@ public class LocationTrackingService extends Service implements LocationListener
                     locationManager.requestLocationUpdates(
                             LocationManager.NETWORK_PROVIDER,
                             3000L,
-                            1.0f,
+                            0f,
                             this
                     );
                 }
@@ -326,18 +357,18 @@ public class LocationTrackingService extends Service implements LocationListener
         float accuracy = location.getAccuracy();
         String provider = location.getProvider();
 
-        // REALISTIC ACCURACY FILTER:
-        // Filter out wild, erratic cell tower fixes (> 120m).
-        // Accept valid GPS (3-20m) and indoor polling booth assisted fixes (25-100m).
-        if (accuracy <= 0 || accuracy > 120.0f) {
+        // SMART ACCURACY FILTER:
+        // Filter out wild, erratic cell tower fixes (> 350m).
+        // Accept valid GPS (3-40m) and indoor polling booth assisted fixes (40-350m).
+        if (accuracy <= 0 || accuracy > 350.0f) {
             Log.w(TAG, "Dropped inaccurate fix: provider=" + provider + ", accuracy=" + accuracy);
             return;
         }
 
         long now = System.currentTimeMillis();
         if (LocationManager.NETWORK_PROVIDER.equals(provider)) {
-            // If GPS delivered a high-precision fix recently (< 10s ago) with <= 35m accuracy, prefer GPS
-            if ((now - lastGpsFixTime) < 10000 && lastGpsAccuracy <= 35.0f) {
+            // If GPS delivered a high-precision fix recently (< 15s ago) with <= 40m accuracy, prefer GPS
+            if ((now - lastGpsFixTime) < 15000 && lastGpsAccuracy <= 40.0f) {
                 return;
             }
         } else {
