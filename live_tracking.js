@@ -19,7 +19,7 @@ window.liveMqttClient = null;
 const LIVE_MQTT_BROKER = 'wss://broker.emqx.io:8084/mqtt';
 const LIVE_ROOM_CODE = 'SrikakulamPolice';
 const liveUserId = 'control_room_gp_' + Math.random().toString(36).substring(2, 9);
-const LIVE_UNIT_EXPIRY_MS = 10 * 60 * 1000; // 10 minutes active threshold - offline units are strictly NOT shown on the live route map
+const LIVE_UNIT_EXPIRY_MS = 2 * 60 * 60 * 1000; // 2 hours active threshold - keeps duty officers steadily visible on map (excludes yesterday/offline units)
 const FORCES_DATASET_VERSION = '2026-12-01_p3_v29_199units';
 
 // Immediately clean up expired/offline units from cache
@@ -986,9 +986,11 @@ function createLivePoliceMarkerIcon(catKey, mandal, unitName, isLive, isMoving, 
     const now = Date.now();
     const pktTime = Number(lastUpdated || now);
     const ageSec = Math.max(0, Math.round((now - pktTime) / 1000));
-    const isStale = ageSec > 5 * 60; // older than 5 mins
+    const isStale = ageSec > 15 * 60; // older than 15 mins
     const dotColor = isStale ? '#f59e0b' : '#10b981';
-    const statusText = isStale ? (Math.round(ageSec / 60) + 'm ago') : (isMoving && speedKmh >= 2 ? speedKmh + 'k' : '(Stopped)');
+    const ageMin = Math.round(ageSec / 60);
+    const ageLabel = ageMin >= 60 ? (Math.floor(ageMin / 60) + 'h ' + (ageMin % 60) + 'm ago') : (ageMin + 'm ago');
+    const statusText = isStale ? ageLabel : (isMoving && speedKmh >= 2 ? speedKmh + 'k' : '(Stopped)');
 
     if (isLive && !isStale && isMoving && speedKmh >= 2) {
         // Directional top-down police cruiser SVG (Compact 28x28)

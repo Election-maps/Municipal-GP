@@ -1493,7 +1493,7 @@
   };
 
   let sdpoSubordinateMarkers = {}; // key: unitKey -> { marker, lastUpdated, data }
-  const LIVE_UNIT_EXPIRY_MS = 10 * 60 * 1000; // 10 minutes active threshold - strictly identical to Link / Control Room
+  const LIVE_UNIT_EXPIRY_MS = 2 * 60 * 60 * 1000; // 2 hours active threshold - strictly identical to Link / Control Room
 
   function getActiveSdpoConfig() {
     // Only return a configuration when an officer is ACTIVELY logged in
