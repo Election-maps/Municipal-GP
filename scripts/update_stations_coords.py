@@ -16,9 +16,9 @@ for r in range(2, ws.max_row + 1):
     gp_low = gp.lower()
 
     if "tilar" in gp_low:
-        ws.cell(r, 22).value = 18.31339
-        ws.cell(r, 23).value = 84.151422
-        updated_rows.append((r, gp, 18.31339, 84.151422))
+        ws.cell(r, 22).value = 18.472505
+        ws.cell(r, 23).value = 84.076428
+        updated_rows.append((r, gp, 18.472505, 84.076428))
     elif gp_low == "narasapuram":
         ws.cell(r, 22).value = 18.508931
         ws.cell(r, 23).value = 84.181
@@ -28,9 +28,9 @@ for r in range(2, ws.max_row + 1):
         ws.cell(r, 23).value = 84.105016
         updated_rows.append((r, gp, 18.390301, 84.105016))
     elif gp_low == "rahimanpuram":
-        ws.cell(r, 22).value = 18.27174
-        ws.cell(r, 23).value = 84.09236
-        updated_rows.append((r, gp, 18.27174, 84.09236))
+        ws.cell(r, 22).value = 18.45957
+        ws.cell(r, 23).value = 84.16244
+        updated_rows.append((r, gp, 18.45957, 84.16244))
     else:
         # Clean stray formatting typos like "84'032913" or "18. 607746"
         for col in (22, 23):
