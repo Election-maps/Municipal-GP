@@ -19,7 +19,7 @@
     <!-- SheetJS for Direct Excel Import & Export -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <!-- Pre-loaded Forces Data (Routes, SF, SSF, QRTs, Reserve Parties, Static Parties) -->
-    <script src="route_mobiles_data.js?v=20261201_p3_v31"></script>
+    <script src="route_mobiles_data.js?v=20261201_p3_v32"></script>
     <!-- Live Forces Real-time Tracking Engine -->
     <script src="live_tracking.js?v=20261201_p3_v36"></script>
     <style>
@@ -1774,7 +1774,7 @@
         </div>
     </div>
     <!-- Load Local Stations Dataset & Precomputed Road Routes Geometry -->
-    <script src="data/stations.js?v=20261201_p3_v32"></script>
+    <script src="data/stations.js?v=20261201_p3_v33"></script>
     <script defer src="data/routes_geometry.js?v=20261126_v2"></script>
     <!-- Main Application JavaScript Logic -->
     <script>
@@ -1831,7 +1831,7 @@
             initMainMap();
         }
         // Initialize Data (LocalStorage -> window.INITIAL_STATIONS -> fetch fallback)
-        const CURRENT_STATIONS_DATASET_VERSION = "2026-12-01_p3_372_coords_fix_v2";
+        const CURRENT_STATIONS_DATASET_VERSION = "2026-12-01_p3_372_coords_fix_v3";
         async function initializeDataset() {
             const DATASET_VERSION = CURRENT_STATIONS_DATASET_VERSION;
             const savedVer = localStorage.getItem('POLICE_ELECTION_DATASET_VERSION');

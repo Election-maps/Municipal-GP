@@ -1545,7 +1545,7 @@ window.INITIAL_STATIONS = [
         "mandal_zptc_segment": "Jalumuru",
         "mptc_segment": "Jonanki",
         "route_no": "11",
-        "route_incharge": "WSI, Marine (Kalingapatnam), K.Mahalakshmi, 8774843430",
+        "route_incharge": "WSI, Marine (Kalingapatnam), K.Mahalakshmi, 8074843430",
         "supporting_staff": "PC 2099, T Venkatarao, Jalumuru PS, 8985509207",
         "staying_point": "Talatariya",
         "striking_force_incharge": "SI, Jalumuru, B. Ashok Babu, 6309990848",
@@ -1565,7 +1565,7 @@ window.INITIAL_STATIONS = [
         "others": "",
         "latitude": "18.528616",
         "longitude": "84.061563",
-        "route_incharge_phone": "8774843430"
+        "route_incharge_phone": "8074843430"
     },
     {
         "id": 57,
@@ -1573,7 +1573,7 @@ window.INITIAL_STATIONS = [
         "mandal_zptc_segment": "Jalumuru",
         "mptc_segment": "Talatariya",
         "route_no": "11",
-        "route_incharge": "WSI, Marine (Kalingapatnam), K.Mahalakshmi, 8774843430",
+        "route_incharge": "WSI, Marine (Kalingapatnam), K.Mahalakshmi, 8074843430",
         "supporting_staff": "PC 2099, T Venkatarao, Jalumuru PS, 8985509207",
         "staying_point": "Talatariya",
         "striking_force_incharge": "SI, Jalumuru, B. Ashok Babu, 6309990848",
@@ -1593,7 +1593,7 @@ window.INITIAL_STATIONS = [
         "others": "",
         "latitude": "18.528305",
         "longitude": "84.089742",
-        "route_incharge_phone": "8774843430"
+        "route_incharge_phone": "8074843430"
     },
     {
         "id": 58,
@@ -1601,7 +1601,7 @@ window.INITIAL_STATIONS = [
         "mandal_zptc_segment": "Jalumuru",
         "mptc_segment": "Talatariya",
         "route_no": "11",
-        "route_incharge": "WSI, Marine (Kalingapatnam), K.Mahalakshmi, 8774843430",
+        "route_incharge": "WSI, Marine (Kalingapatnam), K.Mahalakshmi, 8074843430",
         "supporting_staff": "PC 2099, T Venkatarao, Jalumuru PS, 8985509207",
         "staying_point": "Talatariya",
         "striking_force_incharge": "SI, Jalumuru, B. Ashok Babu, 6309990848",
@@ -1621,7 +1621,7 @@ window.INITIAL_STATIONS = [
         "others": "",
         "latitude": "18.5277",
         "longitude": "84.089487",
-        "route_incharge_phone": "8774843430"
+        "route_incharge_phone": "8074843430"
     },
     {
         "id": 59,
