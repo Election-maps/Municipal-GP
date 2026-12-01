@@ -1009,16 +1009,28 @@
   let allUnitsData = (window.ROUTE_MOBILES_DATA && Array.isArray(window.ROUTE_MOBILES_DATA)) ? [...window.ROUTE_MOBILES_DATA] : [];
   allUnitsData = mergeAdd1Units(allUnitsData);
 
-  if (!allUnitsData || allUnitsData.length === 0 || allUnitsData.length < 10) {
-    fetch('route_mobiles.json?v=' + Date.now())
-      .then(res => res.json())
-      .then(data => {
+  async function refreshUnitsDataFromServer(reinitUI = false) {
+    try {
+      const res = await fetch('route_mobiles.json?v=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) return false;
+      const data = await res.json();
+      if (Array.isArray(data) && data.length > 0) {
         allUnitsData = mergeAdd1Units(data);
-        initSelectionHierarchy();
-        checkExistingSession();
-      })
-      .catch(err => console.error("Error loading route_mobiles.json:", err));
+        window.ROUTE_MOBILES_DATA = allUnitsData;
+        if (reinitUI) {
+          initSelectionHierarchy();
+          checkExistingSession();
+        }
+        return true;
+      }
+    } catch (err) {
+      console.warn("Background refresh of route_mobiles.json skipped:", err);
+    }
+    return false;
   }
+
+  // Always fetch latest route_mobiles.json with cache: 'no-store' so updated phone numbers work even if WebView cached JS
+  refreshUnitsDataFromServer(!allUnitsData || allUnitsData.length < 10);
 
   // -------------------------------------------------------------
   // Room and Officer Setup
@@ -4946,7 +4958,7 @@
     showToast('కొత్త పాస్‌వర్డ్ విజయవంతంగా సేవ్ అయ్యింది!');
   };
 
-  window.handleOfficerLogin = function() {
+  window.handleOfficerLogin = async function() {
     const phoneInput = document.getElementById('login-phone');
     const pwdInput = document.getElementById('login-password');
     const errBox = document.getElementById('login-error-alert');
@@ -4962,8 +4974,15 @@
     }
 
     // STRICT CHECK: Phone number MUST exist in official dataset (Routes, SF, SSF, QRTs, Reserve Parties) or SDPO numbers
-    const matchedUnits = findMatchingUnitsByPhone(enteredPhone);
-    const isSdpo = isDesignatedOfficer(enteredPhone);
+    let matchedUnits = findMatchingUnitsByPhone(enteredPhone);
+    let isSdpo = isDesignatedOfficer(enteredPhone);
+
+    // If not found in cached JS, pull fresh route_mobiles.json from server and re-check automatically!
+    if (!isSdpo && matchedUnits.length === 0) {
+      await refreshUnitsDataFromServer(false);
+      matchedUnits = findMatchingUnitsByPhone(enteredPhone);
+      isSdpo = isDesignatedOfficer(enteredPhone);
+    }
 
     if (!isSdpo && matchedUnits.length === 0) {
       showLoginError('Does not exist mobile number');
