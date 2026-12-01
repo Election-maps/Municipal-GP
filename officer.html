@@ -1729,7 +1729,8 @@
     if (bar) bar.style.display = isLogged ? 'flex' : 'none';
     if (!isLogged) return;
 
-    let count = 0;
+    const activeIds = new Set();
+    const visibleActiveIds = new Set();
     const catCounts = { 'RM': 0, 'SF': 0, 'SSF': 0, 'QRT': 0, 'RESERVE': 0, 'STATIC': 0 };
     const now = Date.now();
     for (const key in sdpoSubordinateMarkers) {
@@ -1737,19 +1738,23 @@
       let lastTime = Number(item.lastUpdated || (item.data && (item.data.lastUpdated || item.data.timestamp)) || 0);
       if (lastTime > 0 && lastTime < 1e11) lastTime *= 1000;
       if (lastTime <= 0 || (now - lastTime) > LIVE_UNIT_EXPIRY_MS) continue;
+      if (activeIds.has(key)) continue;
+      activeIds.add(key);
 
       const rawCat = item.catKey || (item.data && (item.data.categoryKey || item.data.catKey || item.data.category)) || 'RM';
       const catKey = normalizePartyCategoryKey(rawCat);
       if (catCounts[catKey] !== undefined) catCounts[catKey]++;
-      if (shouldShowSdpoPartyUnit(catKey)) count++;
+      if (shouldShowSdpoPartyUnit(catKey)) visibleActiveIds.add(key);
     }
 
-    // Include self in active count if actively tracking
-    if (isTracking && currentSelectedUnit) {
+    // Include self in active count if actively tracking (strictly deduplicated by unit ID)
+    if (isTracking && currentSelectedUnit && currentSelectedUnit.id && !activeIds.has(currentSelectedUnit.id)) {
+      activeIds.add(currentSelectedUnit.id);
       const myCat = normalizePartyCategoryKey(currentSelectedUnit.categoryKey || currentSelectedUnit.category || 'RM');
       if (catCounts[myCat] !== undefined) catCounts[myCat]++;
-      if (shouldShowSdpoPartyUnit(myCat)) count++;
+      if (shouldShowSdpoPartyUnit(myCat)) visibleActiveIds.add(currentSelectedUnit.id);
     }
+    const count = visibleActiveIds.size;
 
     const badge = document.getElementById('sdpo-live-count-badge');
     if (badge) {
@@ -2111,6 +2116,7 @@
     const now = Date.now();
     let pktTime = isRetained ? Number(payload.lastUpdated || payload.timestamp || now) : now;
     if (pktTime > 0 && pktTime < 1e11) pktTime *= 1000;
+    if (isNaN(pktTime) || pktTime <= 0 || pktTime > now + 60000) pktTime = now;
     const existingSdpo = sdpoSubordinateMarkers[unitKey];
     if (isRetained && pktTime > 0 && (now - pktTime) > LIVE_UNIT_EXPIRY_MS) {
       // NEVER delete an active live marker just because an older duplicate retained topic expired!
@@ -2151,6 +2157,10 @@
 
     // If officer stopped sharing or invalid coords
     if (payload.status === 'stopped' || isNaN(lat) || isNaN(lng) || (lat === 0 && lng === 0)) {
+      const isAliasTopic = (String(rawKey).toLowerCase() !== String(unitKey).toLowerCase());
+      if (isAliasTopic && existingSdpo && (now - Number(existingSdpo.lastUpdated || 0)) <= LIVE_UNIT_EXPIRY_MS) {
+        return;
+      }
       if (sdpoSubordinateMarkers[unitKey]) {
         try { officerMap.removeLayer(sdpoSubordinateMarkers[unitKey].marker); } catch (e) {}
         delete sdpoSubordinateMarkers[unitKey];
@@ -2883,16 +2893,8 @@
             saveLiveUnitsToCache();
             return;
           }
-          if (payload.units) {
-            const uMap = payload.units;
-            if (Array.isArray(uMap)) {
-              uMap.forEach(u => handleSdpoSubordinateLocationUpdate(u));
-            } else {
-              for (const k in uMap) {
-                handleSdpoSubordinateLocationUpdate(uMap[k]);
-              }
-            }
-          }
+          // Ignore stale peer units_snapshot ghosts; live MQTT officer/+ retained topics are the single source of truth
+          return;
         }
 
         // Control Room reply handling
@@ -5185,8 +5187,9 @@
     if (fitBtn) fitBtn.style.display = 'flex';
     if (bar) bar.style.display = 'flex';
 
+    // Use live MQTT retained topics as the single source of truth (matches Web Link identically)
+    try { localStorage.removeItem('gp_live_units_cache'); } catch (e) {}
     setupSdpoMqttSubscriptions();
-    restoreLiveUnitsFromCache();
     updateSdpoActiveOfficerCountUI();
   }
 

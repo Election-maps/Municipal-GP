@@ -442,24 +442,9 @@ window.initLivePartyTracking = function() {
         window.livePartyMarkersGroup = L.layerGroup().addTo(liveMap);
     }
 
-    // Immediately purge obsolete units from local cache
-    try {
-        const cachedStr = localStorage.getItem('gp_live_units_cache');
-        if (cachedStr) {
-            const cached = JSON.parse(cachedStr);
-            const cleaned = {};
-            for (const k in cached) {
-                const u = cached[k];
-                const meta = getPartyUnitMeta(k, u && u.phone);
-                if (meta && meta.id) {
-                    cleaned[meta.id] = u;
-                }
-            }
-            localStorage.setItem('gp_live_units_cache', JSON.stringify(cleaned));
-        }
-    } catch(e) {}
+    // Use live MQTT retained topics as the single source of truth (clear stale browser cache to prevent ghost count drift)
+    try { localStorage.removeItem('gp_live_units_cache'); } catch(e) {}
 
-    restoreLiveUnitsFromCache();
     initOfficerMessagesStorage();
     initLiveMQTT();
 };
@@ -526,7 +511,15 @@ function initLiveMQTT() {
             const isRetained = !!(packet && packet.retain);
             try {
                 const str = message.toString().trim();
-                if (!str) return;
+                if (!str) {
+                    if (topic.indexOf('/officer/') !== -1) {
+                        const rawLast = topic.split('/').pop();
+                        if (rawLast && window.livePartyMarkers && window.livePartyMarkers[rawLast]) {
+                            removeLivePartyUnit(rawLast);
+                        }
+                    }
+                    return;
+                }
                 let payload;
                 try {
                     payload = JSON.parse(str);
@@ -576,7 +569,7 @@ function initLiveMQTT() {
                     return;
                 }
 
-                // Handle Control Room active units synchronization across multiple devices/browsers
+                // Handle Control Room clear commands across devices (do NOT re-inject stale units_snapshot ghosts)
                 if (topic.indexOf('/units_sync') !== -1 || payload.type === 'units_snapshot') {
                     if (payload.action === 'clear_all' || payload.type === 'clear_all') {
                         clearAllLiveTrackingLocally();
@@ -586,26 +579,6 @@ function initLiveMQTT() {
                         if (payload.unitId) removeLivePartyUnit(payload.unitId);
                         if (payload.phone) removeLivePartyUnit('phone_' + String(payload.phone).replace(/\D/g, '').slice(-10));
                         return;
-                    }
-                    if (payload.from !== liveUserId && payload.units && typeof payload.units === 'object') {
-                        const now = Date.now();
-                        const uMap = payload.units;
-                        const uList = Array.isArray(uMap) ? uMap : Object.keys(uMap).map(k => ({ ...uMap[k], _mapKey: k }));
-                        uList.forEach(u => {
-                            let t = Number(u.lastUpdated || u.timestamp || 0);
-                            if (t > 0 && t < 1e11) t *= 1000;
-                            if (t <= 0 || (now - t) <= LIVE_UNIT_EXPIRY_MS) {
-                                const k = u.unitId || u.id || (u.phone ? ('phone_' + String(u.phone).replace(/\D/g, '').slice(-10)) : u._mapKey);
-                                const meta = getPartyUnitMeta(k, u.phone);
-                                if (!meta || !meta.id) return; // Strict Phase-2 filter
-                                const effId = meta.id;
-                                const lastClr = window.clearedUnitsMap ? (window.clearedUnitsMap[effId] || 0) : 0;
-                                if (lastClr > 0 && t <= lastClr + 5000) return;
-                                if (effId && (!window.livePartyMarkers[effId] || Number(window.livePartyMarkers[effId].lastUpdated || 0) < t)) {
-                                    updateLivePartyUnitOnMap(effId, u);
-                                }
-                            }
-                        });
                     }
                     return;
                 }
