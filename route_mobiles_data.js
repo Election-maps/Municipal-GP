@@ -2535,19 +2535,6 @@ window.ROUTE_MOBILES_DATA = [
     "pollingStations": "ANGANWADI BUILDING, AYODHYAPURAM"
   },
   {
-    "id": "Static_17",
-    "category": "Static Parties",
-    "categoryKey": "STATIC",
-    "mandal": "Tekkali",
-    "route": "Static",
-    "unitName": "Static (Lingalavalasa)",
-    "hq": "Lingalavalasa",
-    "officer": "SI, Sompeta- B.Mohini, 6309990864",
-    "phone": "6309990864",
-    "supporting": "",
-    "pollingStations": "ZPH SCHOOL, LINGALAVALASA"
-  },
-  {
     "id": "Static_18",
     "category": "Static Parties",
     "categoryKey": "STATIC",
