@@ -1773,7 +1773,7 @@
         </div>
     </div>
     <!-- Load Local Stations Dataset & Precomputed Road Routes Geometry -->
-    <script src="data/stations.js?v=20261128_p2"></script>
+    <script src="data/stations.js?v=20261201_p3_v31"></script>
     <script defer src="data/routes_geometry.js?v=20261126_v2"></script>
     <!-- Main Application JavaScript Logic -->
     <script>
@@ -1830,10 +1830,11 @@
             initMainMap();
         }
         // Initialize Data (LocalStorage -> window.INITIAL_STATIONS -> fetch fallback)
+        const CURRENT_STATIONS_DATASET_VERSION = "2026-12-01_p3_372_coords_fix";
         async function initializeDataset() {
-            const DATASET_VERSION = "2026-11-26_v2_sno90_coords";
+            const DATASET_VERSION = CURRENT_STATIONS_DATASET_VERSION;
             const savedVer = localStorage.getItem('POLICE_ELECTION_DATASET_VERSION');
-            const isCustomImported = savedVer && savedVer.startsWith('custom_imported_');
+            const isCustomImported = savedVer && savedVer.startsWith('custom_imported_' + DATASET_VERSION);
             if (!isCustomImported && savedVer !== DATASET_VERSION) {
                 localStorage.removeItem('POLICE_ELECTION_STATIONS_DATA');
                 localStorage.setItem('POLICE_ELECTION_DATASET_VERSION', DATASET_VERSION);
@@ -1870,7 +1871,7 @@
             allStations = newStations;
             try {
                 localStorage.setItem('POLICE_ELECTION_STATIONS_DATA', JSON.stringify(allStations));
-                localStorage.setItem('POLICE_ELECTION_DATASET_VERSION', 'custom_imported_' + Date.now());
+                localStorage.setItem('POLICE_ELECTION_DATASET_VERSION', 'custom_imported_' + CURRENT_STATIONS_DATASET_VERSION + '_' + Date.now());
             } catch (e) {
                 console.warn('Could not persist imported stations to LocalStorage:', e);
             }
