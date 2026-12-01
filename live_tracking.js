@@ -67,7 +67,8 @@ const SUPERVISORY_FALLBACK_UNITS = {
     '9182312965': { id: 'SUPV_9182312965', category: 'QRTs', categoryKey: 'QRT', mandal: 'District HQ', route: 'SWAT Team-2', unitName: 'VAJRA/GAS/SWAT TEAM - 2', officer: 'P. Appalareddy', phone: '9182312965', isSupervisory: true },
     '6309990886': { id: 'SUPV_6309990886', category: 'Reserve Parties', categoryKey: 'RESERVE', mandal: 'District HQ', route: 'SB Team', unitName: 'CIs SB TEAM', officer: 'CI, SB Team', phone: '6309990886', isSupervisory: true },
     '8919647544': { id: 'SUPV_8919647544', category: 'Reserve Parties', categoryKey: 'RESERVE', mandal: 'District HQ', route: 'Task Force CI', unitName: 'Task Force CI Team', officer: 'CI, Task Force', phone: '8919647544', isSupervisory: true },
-    '9704789489': { id: 'SUPV_9704789489', category: 'Reserve Parties', categoryKey: 'RESERVE', mandal: 'District HQ', route: 'RI Admin', unitName: 'RI Admin Team', officer: 'RI Admin, DAR', phone: '9704789489', isSupervisory: true }
+    '9704789489': { id: 'SUPV_9704789489', category: 'Reserve Parties', categoryKey: 'RESERVE', mandal: 'District HQ', route: 'RI Admin', unitName: 'RI Admin Team', officer: 'RI Admin, DAR', phone: '9704789489', isSupervisory: true },
+    '8978681391': { id: 'SUPV_8978681391', category: 'Reserve Parties', categoryKey: 'RESERVE', mandal: 'District HQ', route: 'Inspector, SPF, VSP', unitName: 'Inspector, SPF, VSP', officer: 'Inspector, SPF, VSP', phone: '8978681391', isSupervisory: true }
 };
 
 // Forces metadata lookup from route_mobiles_data.js (Official Forces Dataset + Supervisory Heads)
@@ -237,6 +238,7 @@ function formatOfficerRankAndPs(rawOfficer, mandal, unitName, route, phone, id) 
     if (cleanPhone === '6309990946') return 'SI, SKL I Town PS';
     if (cleanPhone === '9496507990') return 'SI, DPTC';
     if (cleanPhone === '8978681539') return 'SI, SPF';
+    if (cleanPhone === '8978681391') return 'Inspector, SPF, VSP';
     if (cleanPhone === '9441120377') return 'SI, CCS';
     if (cleanPhone === '9440149534') return 'SI, Control Room';
     if (cleanPhone === '8074824063') return 'SI, Marine';
