@@ -19,9 +19,9 @@
     <!-- SheetJS for Direct Excel Import & Export -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <!-- Pre-loaded Forces Data (Routes, SF, SSF, QRTs, Reserve Parties, Static Parties) -->
-    <script src="route_mobiles_data.js?v=20261201_p3_v28"></script>
+    <script src="route_mobiles_data.js?v=20261201_p3_v30"></script>
     <!-- Live Forces Real-time Tracking Engine -->
-    <script src="live_tracking.js?v=20261201_p3_v28"></script>
+    <script src="live_tracking.js?v=20261201_p3_v30"></script>
     <style>
         .ps-tooltip-badge {
             background-color: rgba(255, 255, 255, 0.96);
@@ -1241,14 +1241,15 @@
                     </div>
 
                     <!-- Category Pills Filter -->
-                    <div class="flex items-center gap-1 overflow-x-auto pb-1 text-[11px] whitespace-nowrap">
-                        <button type="button" onclick="setSelMsgCategoryFilter('ALL')" id="sel-pill-cat-all" class="px-2 py-0.5 rounded-md font-bold bg-violet-600 text-white shadow-xs cursor-pointer">All</button>
-                        <button type="button" onclick="setSelMsgCategoryFilter('ONLINE')" id="sel-pill-cat-online" class="px-2 py-0.5 rounded-md font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 cursor-pointer"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping inline-block mr-0.5"></span> Online</button>
-                        <button type="button" onclick="setSelMsgCategoryFilter('RM')" id="sel-pill-cat-rm" class="px-2 py-0.5 rounded-md font-bold bg-blue-100 text-blue-800 border border-blue-200 cursor-pointer">RM</button>
-                        <button type="button" onclick="setSelMsgCategoryFilter('SF')" id="sel-pill-cat-sf" class="px-2 py-0.5 rounded-md font-bold bg-rose-100 text-rose-800 border border-rose-200 cursor-pointer">SF</button>
-                        <button type="button" onclick="setSelMsgCategoryFilter('SSF')" id="sel-pill-cat-ssf" class="px-2 py-0.5 rounded-md font-bold bg-purple-100 text-purple-800 border border-purple-200 cursor-pointer">SSF</button>
-                        <button type="button" onclick="setSelMsgCategoryFilter('QRT')" id="sel-pill-cat-qrt" class="px-2 py-0.5 rounded-md font-bold bg-amber-100 text-amber-800 border border-amber-200 cursor-pointer">QRT</button>
-                        <button type="button" onclick="setSelMsgCategoryFilter('STATIC')" id="sel-pill-cat-static" class="px-2 py-0.5 rounded-md font-bold bg-cyan-100 text-cyan-800 border border-cyan-200 cursor-pointer">Static</button>
+                    <div class="flex flex-wrap items-center gap-1 pb-1 text-[11px]">
+                        <button type="button" onclick="setSelMsgCategoryFilter('ALL')" id="sel-pill-cat-all" class="px-2 py-0.5 rounded-md font-bold bg-violet-600 text-white shadow-xs cursor-pointer">All (199)</button>
+                        <button type="button" onclick="setSelMsgCategoryFilter('ONLINE')" id="sel-pill-cat-online" class="px-2 py-0.5 rounded-md font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 cursor-pointer"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping inline-block mr-0.5"></span> Online (0)</button>
+                        <button type="button" onclick="setSelMsgCategoryFilter('RM')" id="sel-pill-cat-rm" class="px-2 py-0.5 rounded-md font-bold bg-blue-100 text-blue-800 border border-blue-200 cursor-pointer">RM (112)</button>
+                        <button type="button" onclick="setSelMsgCategoryFilter('SF')" id="sel-pill-cat-sf" class="px-2 py-0.5 rounded-md font-bold bg-rose-100 text-rose-800 border border-rose-200 cursor-pointer">SF (32)</button>
+                        <button type="button" onclick="setSelMsgCategoryFilter('SSF')" id="sel-pill-cat-ssf" class="px-2 py-0.5 rounded-md font-bold bg-purple-100 text-purple-800 border border-purple-200 cursor-pointer">SSF (21)</button>
+                        <button type="button" onclick="setSelMsgCategoryFilter('QRT')" id="sel-pill-cat-qrt" class="px-2 py-0.5 rounded-md font-bold bg-amber-100 text-amber-800 border border-amber-200 cursor-pointer">QRT (5)</button>
+                        <button type="button" onclick="setSelMsgCategoryFilter('RESERVE')" id="sel-pill-cat-reserve" class="px-2 py-0.5 rounded-md font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 cursor-pointer">Reserve (10)</button>
+                        <button type="button" onclick="setSelMsgCategoryFilter('STATIC')" id="sel-pill-cat-static" class="px-2 py-0.5 rounded-md font-bold bg-cyan-100 text-cyan-800 border border-cyan-200 cursor-pointer">Static (19)</button>
                     </div>
 
                     <!-- Select All / Deselect All Toolbar -->

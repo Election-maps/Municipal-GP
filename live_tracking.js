@@ -20,7 +20,7 @@ const LIVE_MQTT_BROKER = 'wss://broker.emqx.io:8084/mqtt';
 const LIVE_ROOM_CODE = 'SrikakulamPolice';
 const liveUserId = 'control_room_gp_' + Math.random().toString(36).substring(2, 9);
 const LIVE_UNIT_EXPIRY_MS = 10 * 60 * 1000; // 10 minutes active threshold - offline units are strictly NOT shown on the live route map
-const FORCES_DATASET_VERSION = '2026-12-01_p3_199units';
+const FORCES_DATASET_VERSION = '2026-12-01_p3_v29_199units';
 
 // Immediately clean up expired/offline units from cache
 try {
@@ -3301,21 +3301,27 @@ window.currentSelMsgCategory = 'ALL';
 window.openSelectiveOfficerMessageModal = function(preselectUnitId) {
     const modal = document.getElementById('selective-officer-message-modal');
     if (!modal) return;
+    modal.classList.remove('hidden');
+    modal.style.display = 'flex';
     window.selectedMessageUnitIds.clear();
     if (preselectUnitId) {
         window.selectedMessageUnitIds.add(preselectUnitId);
     }
     const searchInput = document.getElementById('sel-msg-search');
     if (searchInput) searchInput.value = '';
+    const checkAll = document.getElementById('sel-msg-check-all');
+    if (checkAll) checkAll.checked = false;
     window.currentSelMsgCategory = 'ALL';
-    window.updateSelMsgCategoryPills();
-    window.renderSelectiveOfficerList();
-    modal.classList.remove('hidden');
+    try { window.updateSelMsgCategoryPills(); } catch (e) { console.error('updateSelMsgCategoryPills error:', e); }
+    try { window.renderSelectiveOfficerList(); } catch (e) { console.error('renderSelectiveOfficerList error:', e); }
 };
 
 window.closeSelectiveOfficerMessageModal = function() {
     const modal = document.getElementById('selective-officer-message-modal');
-    if (modal) modal.classList.add('hidden');
+    if (modal) {
+        modal.classList.add('hidden');
+        modal.style.display = '';
+    }
 };
 
 window.setSelMsgCategoryFilter = function(cat) {
@@ -3325,10 +3331,37 @@ window.setSelMsgCategoryFilter = function(cat) {
 };
 
 window.updateSelMsgCategoryPills = function() {
-    const cats = ['ALL', 'ONLINE', 'RM', 'SF', 'SSF', 'QRT', 'STATIC'];
+    const allForces = (window.ROUTE_MOBILES_DATA && Array.isArray(window.ROUTE_MOBILES_DATA)) ? window.ROUTE_MOBILES_DATA : [];
+    const liveMarkers = window.livePartyMarkers || {};
+    const counts = { ALL: allForces.length, ONLINE: 0, RM: 0, SF: 0, SSF: 0, QRT: 0, RESERVE: 0, STATIC: 0 };
+    const now = Date.now();
+    allForces.forEach(function(u) {
+        if (!u) return;
+        const uid = u.id || u.unitId || '';
+        const cKey = normalizePartyCategoryKey(u.categoryKey || u.category || '');
+        if (counts[cKey] !== undefined) counts[cKey]++;
+        const liveUnit = liveMarkers[uid] || liveMarkers[uid.toLowerCase()] || liveMarkers[uid.toUpperCase()];
+        if (liveUnit && (now - (liveUnit.lastUpdated || 0)) <= LIVE_UNIT_EXPIRY_MS) {
+            counts.ONLINE++;
+        }
+    });
+
+    const labels = {
+        ALL: 'All (' + counts.ALL + ')',
+        ONLINE: '<span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping inline-block mr-0.5"></span> Online (' + counts.ONLINE + ')',
+        RM: 'RM (' + counts.RM + ')',
+        SF: 'SF (' + counts.SF + ')',
+        SSF: 'SSF (' + counts.SSF + ')',
+        QRT: 'QRT (' + counts.QRT + ')',
+        RESERVE: 'Reserve (' + counts.RESERVE + ')',
+        STATIC: 'Static (' + counts.STATIC + ')'
+    };
+
+    const cats = ['ALL', 'ONLINE', 'RM', 'SF', 'SSF', 'QRT', 'RESERVE', 'STATIC'];
     cats.forEach(function(c) {
         const btn = document.getElementById('sel-pill-cat-' + c.toLowerCase()) || document.getElementById('sel-msg-cat-' + c.toLowerCase());
         if (!btn) return;
+        btn.innerHTML = labels[c];
         if (window.currentSelMsgCategory === c) {
             btn.className = "px-2 py-0.5 rounded-md font-bold bg-violet-600 text-white shadow-xs cursor-pointer";
         } else {
@@ -3491,7 +3524,8 @@ window.sendSelectiveOfficerMessage = function() {
         return;
     }
 
-    const isUrgent = !!(document.getElementById('sel-msg-urgent') && document.getElementById('sel-msg-urgent').checked);
+    const priorityRadio = document.querySelector('input[name="sel_msg_priority"]:checked');
+    const isUrgent = (priorityRadio && priorityRadio.value === 'URGENT') || !!(document.getElementById('sel-msg-urgent') && document.getElementById('sel-msg-urgent').checked);
     const allForces = (window.ROUTE_MOBILES_DATA && Array.isArray(window.ROUTE_MOBILES_DATA)) ? window.ROUTE_MOBILES_DATA : [];
     const unitIds = Array.from(window.selectedMessageUnitIds);
     const phones = [];
@@ -3884,34 +3918,51 @@ window.previewForcesExcelFile = function(input) {
                     }
                 }
 
-                const headers = rawRows[headerIdx].map(function(h) { return String(h || '').trim().toLowerCase(); });
+                const headers = rawRows[headerIdx].map(function(h) { return String(h || '').replace(/\s+/g, ' ').trim().toLowerCase(); });
                 const colMap = {};
                 headers.forEach(function(h, idx) {
-                    if (h.includes('mandal')) colMap['mandal'] = idx;
-                    else if (h.includes('route') && !h.includes('incharge')) colMap['route'] = idx;
-                    else if (h.includes('incharge') || h.includes('in-charge') || h.includes('officer') || h.includes('sub-inspector')) colMap['officer'] = idx;
-                    else if (h.includes('supporting')) colMap['supporting'] = idx;
-                    else if (h.includes('head quarter') || h.includes('hq') || h.includes('location')) colMap['hq'] = idx;
-                    else if (h.includes('mobile') || h.includes('phone') || h.includes('contact')) colMap['phone'] = idx;
-                    else if (h.includes('panchayat') || h.includes('gp')) colMap['gp'] = idx;
+                    if (!h) return;
+                    if (h.includes('head quarter') || h.includes('headquarter') || h === 'hq' || h.includes('location')) {
+                        colMap['hq'] = idx;
+                    } else if (h.includes('supporting')) {
+                        colMap['supporting'] = idx;
+                    } else if (h.includes('mobile') || h.includes('phone') || h.includes('contact')) {
+                        colMap['phone'] = idx;
+                    } else if (h.includes('inchage') || h.includes('incharge') || h.includes('in-charge') || h.includes('officer') || h.includes('sub-inspector')) {
+                        colMap['officer'] = idx;
+                    } else if (h.includes('mandal') || h.includes('area')) {
+                        colMap['mandal'] = idx;
+                    } else if (h.includes('route no') || h.includes('route_no') || h === 'route' || h.includes('foce no') || h.includes('force no') || h.includes('stricking force') || h.includes('striking force') || h.includes('remarks')) {
+                        colMap['route'] = idx;
+                    } else if (h.includes('panchayath') || h.includes('panchayat') || h.includes('panchyat') || h === 'gp') {
+                        colMap['gp'] = idx;
+                    } else if (h.includes('psl')) {
+                        colMap['psl'] = idx;
+                    }
                 });
 
                 for (let r = headerIdx + 1; r < rawRows.length; r++) {
                     const row = rawRows[r];
                     if (!row || row.length === 0) continue;
 
-                    const mandal = String(row[colMap['mandal']] || '').trim();
-                    const officer = String(row[colMap['officer']] || '').trim();
+                    const mandal = String(row[colMap['mandal']] || '').replace(/\s+/g, ' ').trim();
+                    const gp = String(row[colMap['gp']] || '').replace(/\s+/g, ' ').trim();
+                    const officer = String(row[colMap['officer']] || '').replace(/\s+/g, ' ').trim();
                     let phone = String(row[colMap['phone']] || '').replace(/\D/g, '').slice(-10);
 
                     if (!phone && officer) {
-                        const m = officer.match(/\b([6-9]\d{9})\b/);
-                        if (m) phone = m[1];
+                        if (officer.replace(/\s+/g, '').includes('630990879')) {
+                            phone = '6309990879';
+                        } else {
+                            const m = officer.match(/(?:^|\D)([6-9]\d{9})(?:\D|$)/);
+                            if (m) phone = m[1];
+                        }
                     }
 
-                    if (!mandal && !officer && !phone) continue;
+                    if (!mandal && !officer && !phone && !gp) continue;
 
-                    let routeName = String(row[colMap['route']] || '').trim();
+                    let routeName = String(row[colMap['route']] || '').replace(/\s+/g, ' ').trim();
+                    if (categoryKey === 'QRT' && !routeName && gp) routeName = gp;
                     if (!routeName) {
                         if (categoryKey === 'SF') routeName = 'SF-' + (cSf + 1);
                         else if (categoryKey === 'SSF') routeName = 'SSF-' + (cSsf + 1);
@@ -3919,25 +3970,30 @@ window.previewForcesExcelFile = function(input) {
                         else if (categoryKey === 'RESERVE') routeName = 'Reserve-' + (cReserve + 1);
                         else if (categoryKey === 'STATIC') routeName = 'Static-' + (cStatic + 1);
                         else routeName = 'Route-' + (cRm + 1);
+                    } else if (/^\d+$/.test(routeName)) {
+                        if (categoryKey === 'RM') routeName = 'Route-' + routeName;
+                        else if (categoryKey === 'SF') routeName = 'SF-' + routeName;
+                        else if (categoryKey === 'SSF') routeName = 'SSF-' + routeName;
                     }
 
-                    const hq = String(row[colMap['hq']] || '').trim();
-                    const supporting = String(row[colMap['supporting']] || '').trim();
+                    const hq = String(row[colMap['hq']] || '').replace(/\s+/g, ' ').trim() || gp;
+                    const psl = String(row[colMap['psl']] || '').replace(/\s+/g, ' ').trim();
+                    const supporting = String(row[colMap['supporting']] || '').replace(/\s+/g, ' ').trim();
 
-                    const unitId = categoryKey + '_' + (mandal || 'Force').replace(/\s+/g, '_') + '_' + (routeName || 'Unit').replace(/\s+/g, '_') + '_' + (parsedForces.length + 1);
+                    const unitId = categoryKey + '_' + (mandal || hq || 'Force').replace(/\s+/g, '_') + '_' + (routeName || 'Unit').replace(/\s+/g, '_') + '_' + (parsedForces.length + 1);
 
                     parsedForces.push({
                         id: unitId,
                         category: category,
                         categoryKey: categoryKey,
-                        mandal: mandal,
+                        mandal: mandal || hq || 'District HQ',
                         route: routeName,
                         unitName: routeName + (hq ? ' (' + hq + ')' : ''),
                         hq: hq,
                         officer: officer,
                         phone: phone,
                         supporting: supporting,
-                        pollingStations: 'Head Quarter: ' + (hq || mandal)
+                        pollingStations: psl || ('Head Quarter: ' + (hq || mandal))
                     });
 
                     if (categoryKey === 'RM') cRm++;
@@ -3997,6 +4053,12 @@ window.confirmImportForcesData = function() {
         }
         if (typeof syncLivePartyCheckboxInputs === 'function') {
             syncLivePartyCheckboxInputs();
+        }
+        if (typeof window.updateSelMsgCategoryPills === 'function') {
+            window.updateSelMsgCategoryPills();
+        }
+        if (typeof window.renderSelectiveOfficerList === 'function') {
+            window.renderSelectiveOfficerList();
         }
 
         alert("లైవ్ పోలీస్ ఫోర్సెస్ డేటా విజయవంతంగా అప్‌డేట్ చేయబడింది (" + window._pendingImportForces.length + " ఫోర్స్ యూనిట్లు)!");
