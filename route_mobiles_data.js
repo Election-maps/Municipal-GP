@@ -2535,19 +2535,6 @@ window.ROUTE_MOBILES_DATA = [
     "pollingStations": "ANGANWADI BUILDING, AYODHYAPURAM"
   },
   {
-    "id": "Static_16",
-    "category": "Static Parties",
-    "categoryKey": "STATIC",
-    "mandal": "Tekkali",
-    "route": "Static",
-    "unitName": "Static (Ayodhyapuram)",
-    "hq": "Ayodhyapuram",
-    "officer": "SI-SISCO, PYD, A.Gowri Sankar, 9494777820",
-    "phone": "9494777820",
-    "supporting": "",
-    "pollingStations": "M P P SCHOOL, AYODHYAPURAM"
-  },
-  {
     "id": "Static_17",
     "category": "Static Parties",
     "categoryKey": "STATIC",
