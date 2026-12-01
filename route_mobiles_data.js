@@ -2249,19 +2249,6 @@ window.ROUTE_MOBILES_DATA = [
     "pollingStations": "Area: Narasannapeta AC"
   },
   {
-    "id": "Reserve_4",
-    "category": "Reserve Parties",
-    "categoryKey": "RESERVE",
-    "mandal": "District Reserve",
-    "route": "SP Sir Reserve Party",
-    "unitName": "SP Sir Reserve Party (District Reserve)",
-    "hq": "District Reserve",
-    "officer": "SI CCS, M. Bharat Kumar Raju, 9989513203",
-    "phone": "9989513203",
-    "supporting": "RESERVE PARTY",
-    "pollingStations": "Area: District Reserve"
-  },
-  {
     "id": "Reserve_5",
     "category": "Reserve Parties",
     "categoryKey": "RESERVE",
