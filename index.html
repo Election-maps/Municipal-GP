@@ -21,7 +21,7 @@
     <!-- Pre-loaded Forces Data (Routes, SF, SSF, QRTs, Reserve Parties) -->
     <script src="route_mobiles_data.js?v=20261130_p2_v26"></script>
     <!-- Live Forces Real-time Tracking Engine -->
-    <script src="live_tracking.js?v=20261130_p2_v26"></script>
+    <script src="live_tracking.js?v=20261201_p2_v27"></script>
     <style>
         .ps-tooltip-badge {
             background-color: rgba(255, 255, 255, 0.96);
@@ -251,6 +251,9 @@
                     </button>
                     <button onclick="switchTab('livemap')" id="tab-btn-livemap" class="px-3.5 py-1.5 rounded-lg font-semibold text-xs bg-slate-800/90 hover:bg-slate-700 text-slate-200 transition flex items-center gap-1.5 border border-slate-700/60 shadow-sm">
                         <i class="fa-solid fa-satellite-dish text-emerald-400"></i> Live Route Map
+                    </button>
+                    <button type="button" onclick="openExcelImportModal()" id="btn-nav-import-excel" class="px-3 py-1.5 rounded-lg font-bold text-xs bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center gap-1.5 border border-emerald-500/60 shadow-sm cursor-pointer" title="Directly Import Polling Stations & Live Forces Excel Files">
+                        <i class="fa-solid fa-file-arrow-up text-yellow-300"></i> Import Excel
                     </button>
                     <button onclick="openDataModal()" class="px-2.5 py-1.5 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 transition border border-slate-700/60 shadow-sm" title="Data Backup / Restore">
                         <i class="fa-solid fa-database"></i>
@@ -1829,7 +1832,8 @@
         async function initializeDataset() {
             const DATASET_VERSION = "2026-11-26_v2_sno90_coords";
             const savedVer = localStorage.getItem('POLICE_ELECTION_DATASET_VERSION');
-            if (savedVer !== DATASET_VERSION) {
+            const isCustomImported = savedVer && savedVer.startsWith('custom_imported_');
+            if (!isCustomImported && savedVer !== DATASET_VERSION) {
                 localStorage.removeItem('POLICE_ELECTION_STATIONS_DATA');
                 localStorage.setItem('POLICE_ELECTION_DATASET_VERSION', DATASET_VERSION);
             }
@@ -1860,6 +1864,44 @@
                 allStations = [];
             }
         }
+        window.applyImportedStationsDataset = function(newStations) {
+            if (!Array.isArray(newStations) || newStations.length === 0) return false;
+            allStations = newStations;
+            try {
+                localStorage.setItem('POLICE_ELECTION_STATIONS_DATA', JSON.stringify(allStations));
+                localStorage.setItem('POLICE_ELECTION_DATASET_VERSION', 'custom_imported_' + Date.now());
+            } catch (e) {
+                console.warn('Could not persist imported stations to LocalStorage:', e);
+            }
+
+            // Reset search & filters so imported stations immediately display across Dashboard, Report & Maps
+            tableCurrentPage = 1;
+            activeQuickCategory = '';
+            if (typeof mapActiveQuickCategory !== 'undefined') mapActiveQuickCategory = '';
+            const clearIds = [
+                'dash-matrix-search',
+                'table-search-input', 'table-filter-ps', 'table-filter-route', 'table-filter-distance',
+                'map-search-text', 'map-filter-psname', 'map-filter-route', 'map-filter-category', 'map-filter-distance',
+                'live-search-text', 'live-filter-psname', 'live-filter-route', 'live-filter-category', 'live-filter-distance'
+            ];
+            clearIds.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+
+            populateDropdowns();
+            renderDashboard();
+            renderTable();
+            isTableRendered = true;
+
+            if (isMainMapInitialized && typeof applyMapFilters === 'function') {
+                applyMapFilters();
+            }
+            if (typeof isLiveMapInitialized !== 'undefined' && isLiveMapInitialized && typeof applyLiveMapFilters === 'function') {
+                applyLiveMapFilters();
+            }
+            return true;
+        };
         function saveDatasetLocally() {
             try {
                 localStorage.setItem('POLICE_ELECTION_STATIONS_DATA', JSON.stringify(allStations));

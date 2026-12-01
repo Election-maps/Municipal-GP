@@ -3595,52 +3595,93 @@ window.previewStationsExcelFile = function(input) {
 
             let targetSheetName = workbook.SheetNames.find(function(n) {
                 const s = n.toLowerCase();
-                return s.includes('2nd') || s.includes('phase-2') || s.includes('phase 2') || s.includes('station');
+                return !s.includes('instruction') && (s.includes('2nd') || s.includes('phase-2') || s.includes('phase 2') || s.includes('station'));
+            }) || workbook.SheetNames.find(function(n) {
+                return !n.toLowerCase().includes('instruction');
             }) || workbook.SheetNames[0];
 
             const sheet = workbook.Sheets[targetSheetName];
-            const rawRows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+            const rawRows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
             if (!rawRows || rawRows.length < 2) {
                 alert("ఎంచుకున్న ఎక్సెల్ షీట్ లో డేటా లేదు (Sheet is empty).");
                 return;
             }
 
-            // Find header row
+            // Find header row (scan first 10 rows)
             let headerRowIdx = 0;
-            for (let i = 0; i < Math.min(5, rawRows.length); i++) {
+            for (let i = 0; i < Math.min(10, rawRows.length); i++) {
                 const r = rawRows[i];
-                if (r && r.some(function(cell) { return String(cell || '').toLowerCase().includes('mandal') || String(cell || '').toLowerCase().includes('polling'); })) {
+                if (r && r.some(function(cell) {
+                    const c = String(cell || '').replace(/\s+/g, ' ').trim().toLowerCase();
+                    return c.includes('mandal') || c.includes('polling station');
+                })) {
                     headerRowIdx = i;
                     break;
                 }
             }
 
-            const headers = rawRows[headerRowIdx].map(function(h) { return String(h || '').trim().toLowerCase(); });
+            const headers = rawRows[headerRowIdx].map(function(h) {
+                return String(h || '').replace(/\s+/g, ' ').trim().toLowerCase();
+            });
             const colMap = {};
             headers.forEach(function(h, idx) {
-                if (h.includes('mandal')) colMap['mandal'] = idx;
-                else if (h.includes('panchyat') || h.includes('panchayat') || h.includes('gp')) colMap['gp'] = idx;
-                else if (h.includes('route no') || h.includes('route_no')) colMap['route_no'] = idx;
-                else if (h.includes('inchage') || h.includes('incharge') || h.includes('si_mobile')) colMap['incharge'] = idx;
-                else if (h.includes('supporting')) colMap['supporting'] = idx;
-                else if (h.includes('head quarter') || h.includes('hq')) colMap['hq'] = idx;
-                else if (h.includes('striking force') && !h.includes('special')) colMap['sf'] = idx;
-                else if (h.includes('special')) colMap['ssf'] = idx;
-                else if (h.includes('qrt')) colMap['qrt'] = idx;
-                else if (h.includes('ps') || h.includes('police station')) {
-                    if (h.includes('distance')) colMap['dist_ps'] = idx;
-                    else colMap['psname'] = idx;
+                if (!h) return;
+                if (h === 's.no' || h === 'sno' || h === 'sl. no.' || h === 'sl no' || h === 's no') {
+                    colMap['sno'] = idx;
+                } else if (h.includes('mandal')) {
+                    colMap['mandal'] = idx;
+                } else if (h.includes('panchyat') || h.includes('panchayat') || h.includes('mptc') || h === 'gp') {
+                    colMap['gp'] = idx;
+                } else if (h.includes('head quarter') || h.includes('headquarter') || h.includes('staying') || h === 'hq') {
+                    colMap['hq'] = idx;
+                } else if ((h.includes('route') && (h.includes('inchage') || h.includes('incharge'))) || h.includes('si_mobile')) {
+                    colMap['incharge'] = idx;
+                } else if (h.includes('route no') || h.includes('route_no') || h === 'route') {
+                    colMap['route_no'] = idx;
+                } else if (h.includes('supporting')) {
+                    colMap['supporting'] = idx;
+                } else if (h.includes('special') && (h.includes('striking') || h.includes('stricking') || h.includes('ssf'))) {
+                    colMap['ssf'] = idx;
+                } else if ((h.includes('striking') || h.includes('stricking')) && !h.includes('special')) {
+                    colMap['sf'] = idx;
+                } else if (h.includes('qrt')) {
+                    colMap['qrt'] = idx;
+                } else if (h.includes('distance')) {
+                    colMap['dist_ps'] = idx;
+                } else if (h.includes('location') || h.includes('polling station location') || (h.includes('name') && h.includes('psl'))) {
+                    colMap['location'] = idx;
+                } else if ((h.includes('no.') || h.includes('no ')) && (h.includes('poling') || h.includes('polling'))) {
+                    colMap['ps_count'] = idx;
+                } else if (h.includes('voter')) {
+                    colMap['voters'] = idx;
+                } else if (h.includes('blo')) {
+                    colMap['blo'] = idx;
+                } else if (h.includes('categorization') || h.includes('category') || h.includes('sensitivity') || h.includes('hyper sensitive')) {
+                    colMap['cat'] = idx;
+                } else if (h.includes('si/asi/hc') || h.includes('asi/hc') || h.includes('asi_hc')) {
+                    colMap['asi_hc'] = idx;
+                } else if (h === 'pc' || h.includes('static party pc') || h.endsWith(' pc')) {
+                    colMap['pc'] = idx;
+                } else if (h === 'hg' || h.includes('static party hg') || h.endsWith(' hg')) {
+                    colMap['hg'] = idx;
+                } else if (h.includes('other')) {
+                    colMap['others'] = idx;
+                } else if (h.includes('lat')) {
+                    colMap['lat'] = idx;
+                } else if (h.includes('long') || h.includes('lng')) {
+                    colMap['lng'] = idx;
+                } else if (h === 'code' || h.includes('ps code')) {
+                    colMap['code'] = idx;
+                } else if (h.includes('name of the ps') || h === 'ps' || h === 'psname' || h === 'police station') {
+                    colMap['psname'] = idx;
                 }
-                else if (h.includes('location') || h.includes('psl') || h.includes('polling station')) colMap['location'] = idx;
-                else if (h.includes('voter')) colMap['voters'] = idx;
-                else if (h.includes('blo')) colMap['blo'] = idx;
-                else if (h.includes('categorization') || h.includes('sensitive') || h.includes('normal')) colMap['cat'] = idx;
-                else if (h.includes('pc')) colMap['pc'] = idx;
-                else if (h.includes('hg')) colMap['hg'] = idx;
-                else if (h.includes('other')) colMap['others'] = idx;
-                else if (h.includes('lat')) colMap['lat'] = idx;
-                else if (h.includes('long') || h.includes('lng')) colMap['lng'] = idx;
             });
+
+            const getCell = function(row, key) {
+                const idx = colMap[key];
+                if (idx === undefined || row[idx] === undefined || row[idx] === null) return '';
+                return String(row[idx]).trim();
+            };
 
             const parsedStations = [];
             let cNormal = 0, cSensitive = 0, cCritical = 0, cHyper = 0;
@@ -3648,46 +3689,69 @@ window.previewStationsExcelFile = function(input) {
             for (let r = headerRowIdx + 1; r < rawRows.length; r++) {
                 const row = rawRows[r];
                 if (!row || row.length === 0) continue;
-                const mandal = String(row[colMap['mandal']] || '').trim();
-                const loc = String(row[colMap['location']] || '').trim();
-                if (!mandal && !loc) continue;
+                const mandal = getCell(row, 'mandal');
+                const loc = getCell(row, 'location');
+                const psRaw = getCell(row, 'psname');
+                if (!mandal && !loc && !psRaw) continue;
 
-                let cat = String(row[colMap['cat']] || 'NORMAL').trim().toUpperCase();
+                // Skip summary / total footer rows
+                if (/^(total|grand total)$/i.test(mandal) || /^(total|grand total)$/i.test(loc)) continue;
+
+                let cat = (getCell(row, 'cat') || 'NORMAL').toUpperCase();
                 if (cat.includes('HYPER')) { cat = 'HYPER SENSITIVE'; cHyper++; }
                 else if (cat.includes('CRITICAL')) { cat = 'CRITICAL'; cCritical++; }
                 else if (cat.includes('SENSITIVE')) { cat = 'SENSITIVE'; cSensitive++; }
                 else { cat = 'NORMAL'; cNormal++; }
 
-                const lat = parseFloat(row[colMap['lat']]) || 0;
-                const lng = parseFloat(row[colMap['lng']]) || 0;
+                const latRaw = parseFloat(getCell(row, 'lat'));
+                const lngRaw = parseFloat(getCell(row, 'lng'));
+                const latStr = !isNaN(latRaw) && latRaw !== 0 ? String(latRaw) : '';
+                const lngStr = !isNaN(lngRaw) && lngRaw !== 0 ? String(lngRaw) : '';
+
+                const routeNo = getCell(row, 'route_no');
+                const routeIncharge = getCell(row, 'incharge');
+                const phoneMatch = routeIncharge.match(/\b([6-9]\d{9})\b/);
+                const routeInchargePhone = phoneMatch ? phoneMatch[1] : '';
+
+                const votersClean = parseInt(getCell(row, 'voters').replace(/,/g, ''), 10) || 0;
+                const distClean = getCell(row, 'dist_ps').replace(/\s*(kms?|km\.?)\s*$/i, '').trim();
+                const seqNum = parsedStations.length + 1;
+                const snoVal = parseInt(getCell(row, 'sno'), 10) || seqNum;
+                const codeVal = getCell(row, 'code') || (routeNo ? (routeNo + '-' + seqNum) : String(seqNum));
 
                 parsedStations.push({
-                    sno: r,
-                    id: r,
-                    district: 'Srikakulam',
-                    division: 'Tekkali',
-                    mandal_zptc_segment: mandal,
-                    mptc_segment: String(row[colMap['gp']] || '').trim(),
-                    psname: String(row[colMap['psname']] || mandal).trim(),
-                    code: String(row[colMap['route_no']] || '').trim(),
-                    polling_station_location: loc || (mandal + ' Polling Station'),
-                    no_of_polling_stations: '1',
-                    no_of_voters: String(row[colMap['voters']] || '0').trim(),
-                    name_contact_blo: String(row[colMap['blo']] || '-').trim(),
-                    distance_from_ps_kms: String(row[colMap['dist_ps']] || '0').trim(),
+                    id: seqNum,
+                    sno: snoVal,
+                    mandal_zptc_segment: mandal || psRaw,
+                    mptc_segment: getCell(row, 'gp'),
+                    route_no: routeNo,
+                    route_incharge: routeIncharge,
+                    route_incharge_phone: routeInchargePhone,
+                    supporting_staff: getCell(row, 'supporting'),
+                    staying_point: getCell(row, 'hq'),
+                    striking_force_incharge: getCell(row, 'sf'),
+                    special_striking_force_incharge: getCell(row, 'ssf'),
+                    qrt: getCell(row, 'qrt'),
+                    psname: psRaw || mandal,
+                    code: codeVal,
+                    polling_station_location: loc || ((mandal || psRaw) + ' Polling Station'),
+                    no_of_polling_stations: getCell(row, 'ps_count') || '1',
+                    no_of_voters: votersClean,
+                    blo_contact_no: getCell(row, 'blo'),
+                    distance_from_ps_kms: distClean,
                     categorization: cat,
-                    route_no: String(row[colMap['route_no']] || '-').trim(),
-                    si_asi_hc: String(row[colMap['incharge']] || '-').trim(),
-                    pc: String(row[colMap['pc']] || '0').trim(),
-                    hg: String(row[colMap['hg']] || '0').trim(),
-                    others: String(row[colMap['others']] || '-').trim(),
-                    latitude: lat || 18.2949,
-                    longitude: lng || 83.8938,
-                    si_mobile: String(row[colMap['incharge']] || '').trim(),
-                    striking_force: String(row[colMap['sf']] || '').trim(),
-                    special_striking_force: String(row[colMap['ssf']] || '').trim(),
-                    qrt: String(row[colMap['qrt']] || '').trim()
+                    asi_hc: getCell(row, 'asi_hc'),
+                    pc: getCell(row, 'pc'),
+                    hg: getCell(row, 'hg'),
+                    others: getCell(row, 'others'),
+                    latitude: latStr,
+                    longitude: lngStr
                 });
+            }
+
+            if (parsedStations.length === 0) {
+                alert("ఎంచుకున్న ఎక్సెల్ ఫైల్‌లో సరైన పోలింగ్ స్టేషన్ వివరాలు కనుగొనబడలేదు.\n(No valid polling station rows found in the selected Excel file).");
+                return;
             }
 
             window._pendingImportStations = parsedStations;
@@ -3698,22 +3762,24 @@ window.previewStationsExcelFile = function(input) {
             const lblName = document.getElementById('lbl-stations-file-name');
             if (lblName) lblName.innerText = file.name;
             const lblSize = document.getElementById('lbl-stations-file-size');
-            if (lblSize) lblSize.innerText = Math.round(file.size / 1024) + ' KB';
+            if (lblSize) lblSize.innerText = Math.max(1, Math.round(file.size / 1024)) + ' KB';
             const lblCount = document.getElementById('lbl-stations-count');
-            if (lblCount) lblCount.innerText = parsedStations.length + ' Stations Loaded';
+            if (lblCount) lblCount.innerText = parsedStations.length + ' Stations Found';
 
-            const elNorm = document.getElementById('prev-st-normal');
+            const elNorm = document.getElementById('prev-stat-normal') || document.getElementById('prev-st-normal');
             if (elNorm) elNorm.innerText = cNormal;
-            const elSens = document.getElementById('prev-st-sensitive');
+            const elSens = document.getElementById('prev-stat-sensitive') || document.getElementById('prev-st-sensitive');
             if (elSens) elSens.innerText = cSensitive;
-            const elCrit = document.getElementById('prev-st-critical');
+            const elCrit = document.getElementById('prev-stat-critical') || document.getElementById('prev-st-critical');
             if (elCrit) elCrit.innerText = cCritical;
-            const elHyp = document.getElementById('prev-st-hyper');
+            const elHyp = document.getElementById('prev-stat-hyper') || document.getElementById('prev-st-hyper');
             if (elHyp) elHyp.innerText = cHyper;
 
         } catch (err) {
             console.error('Error previewing stations excel:', err);
             alert("ఎక్సెల్ ఫైల్ ప్రాసెస్ చేయడంలో లోపం: " + err.message);
+        } finally {
+            try { input.value = ''; } catch (e) {}
         }
     };
     reader.readAsArrayBuffer(file);
@@ -3725,19 +3791,27 @@ window.confirmImportStationsData = function() {
         return;
     }
     try {
-        if (typeof allStations !== 'undefined') {
-            allStations = window._pendingImportStations;
+        const count = window._pendingImportStations.length;
+        if (typeof window.applyImportedStationsDataset === 'function') {
+            window.applyImportedStationsDataset(window._pendingImportStations);
+        } else {
+            if (typeof allStations !== 'undefined') {
+                allStations = window._pendingImportStations;
+            }
+            localStorage.setItem('POLICE_ELECTION_STATIONS_DATA', JSON.stringify(window._pendingImportStations));
+            localStorage.setItem('POLICE_ELECTION_DATASET_VERSION', 'custom_imported_' + Date.now());
+            if (typeof populateDropdowns === 'function') populateDropdowns();
+            if (typeof renderDashboard === 'function') renderDashboard();
+            if (typeof renderTable === 'function') renderTable();
+            if (typeof applyMapFilters === 'function') applyMapFilters();
+            if (typeof applyLiveMapFilters === 'function') applyLiveMapFilters();
         }
-        localStorage.setItem('POLICE_ELECTION_STATIONS_DATA', JSON.stringify(window._pendingImportStations));
-        localStorage.setItem('POLICE_ELECTION_DATASET_VERSION', 'custom_imported_' + Date.now());
 
-        if (typeof renderDashboard === 'function') renderDashboard();
-        if (typeof renderTable === 'function') renderTable();
-        if (typeof populateDropdowns === 'function') populateDropdowns();
-        if (typeof renderMainMap === 'function') renderMainMap();
-        if (typeof renderLiveRouteMap === 'function') renderLiveRouteMap();
+        const prevBox = document.getElementById('preview-imp-stations');
+        if (prevBox) prevBox.classList.add('hidden');
+        window._pendingImportStations = null;
 
-        alert("పోలింగ్ స్టేషన్ల డేటా విజయవంతంగా అప్‌డేట్ చేయబడింది (" + window._pendingImportStations.length + " స్టేషన్లు)!");
+        alert("పోలింగ్ స్టేషన్ల డేటా విజయవంతంగా అప్‌డేట్ చేయబడింది (" + count + " స్టేషన్లు)!\nDashboard, Polling Stations Report మరియు Maps కొత్త డేటాతో అప్‌డేట్ అయ్యాయి.");
         window.closeExcelImportModal();
     } catch (err) {
         console.error('Error confirming stations import:', err);
