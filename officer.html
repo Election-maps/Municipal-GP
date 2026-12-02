@@ -21,7 +21,7 @@
   <!-- MQTT.js library -->
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <!-- Pre-loaded Forces Data (Routes, SF, SSF, QRTs, Reserve Parties, Static Parties) -->
-  <script src="route_mobiles_data.js?v=20261201_p3_v37"></script>
+  <script src="route_mobiles_data.js?v=20261202_p3_v38"></script>
   <!-- Pre-loaded Srikakulam Mandals GeoJSON Boundaries -->
   <script src="srikakulam_mandals.js?v=20261119_v3"></script>
 
@@ -900,7 +900,7 @@
     <!-- Supervisory Category Filter Checkboxes (Routes, SF, SSF, QRT, Reserve, Static) -->
     <div id="sdpo-category-filter-bar" style="display: none; align-items: center; gap: 4px; flex-wrap: wrap; margin: 4px 0 6px 0; font-size: 11px;">
       <label style="background: rgba(30, 41, 59, 0.9); border: 1px solid #475569; border-radius: 5px; padding: 2px 6px; color: #f8fafc; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; user-select: none;">
-        <input type="checkbox" id="sdpo-check-all" checked onchange="toggleAllSdpoCategories(this.checked)" style="cursor: pointer; accent-color: #3b82f6;"> <span id="sdpo-lbl-all">All (196)</span>
+        <input type="checkbox" id="sdpo-check-all" checked onchange="toggleAllSdpoCategories(this.checked)" style="cursor: pointer; accent-color: #3b82f6;"> <span id="sdpo-lbl-all">All (197)</span>
       </label>
       <label style="background: rgba(30, 41, 59, 0.9); border: 1px solid rgba(59, 130, 246, 0.5); border-radius: 5px; padding: 2px 6px; color: #93c5fd; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; user-select: none;">
         <input type="checkbox" id="sdpo-check-rm" value="RM" checked onchange="onSdpoCategoryCheckChange('RM', this.checked)" style="cursor: pointer; accent-color: #3b82f6;"> <span id="sdpo-lbl-rm">🚗 Routes (112)</span>
@@ -918,7 +918,7 @@
         <input type="checkbox" id="sdpo-check-reserve" value="RESERVE" checked onchange="onSdpoCategoryCheckChange('RESERVE', this.checked)" style="cursor: pointer; accent-color: #10b981;"> <span id="sdpo-lbl-reserve">🏛️ Reserve (9)</span>
       </label>
       <label style="background: rgba(30, 41, 59, 0.9); border: 1px solid rgba(6, 182, 212, 0.5); border-radius: 5px; padding: 2px 6px; color: #67e8f9; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; user-select: none;">
-        <input type="checkbox" id="sdpo-check-static" value="STATIC" checked onchange="onSdpoCategoryCheckChange('STATIC', this.checked)" style="cursor: pointer; accent-color: #06b6d4;"> <span id="sdpo-lbl-static">🏢 Static (17)</span>
+        <input type="checkbox" id="sdpo-check-static" value="STATIC" checked onchange="onSdpoCategoryCheckChange('STATIC', this.checked)" style="cursor: pointer; accent-color: #06b6d4;"> <span id="sdpo-lbl-static">🏢 Static (18)</span>
       </label>
     </div>
 
@@ -1417,12 +1417,12 @@
     },
     '9182312965': {
       phone: '9182312965',
-      name: 'P. అప్పలరెడ్డి (VAJRA/GAS/SWAT TEAM - 2)',
-      title: 'SWAT TEAM-2 లైవ్ మ్యాప్:',
+      name: 'P. Appalareddy (Static - Ayodhyapuram, Tekkali)',
+      title: 'టెక్కలి స్టాటిక్ లైవ్ మ్యాప్:',
       subBadge: 'జిల్లా వ్యాప్త ఫోర్స్',
       toastMsg: 'ప్రస్తుతం లైవ్ లొకేషన్ షేర్ చేస్తున్న అధికారులు ఎవరూ లేరు.',
       allMandals: true,
-      mandals: ['amadalavalasa', 'burja', 'etcherla', 'gsigadam', 'hiramandalam', 'kothuru', 'lakshminarsupeta', 'laveru', 'meliaputti', 'pathapatnam', 'ponduru', 'ranastalam', 'sarubujjili']
+      mandals: ['gara', 'jalumuru', 'kotabommali', 'nandigam', 'narasannapeta', 'palasa', 'polaki', 'santhabommali', 'saravakota', 'srikakulam', 'tekkali']
     },
     '6309990886': {
       phone: '6309990886',
@@ -1676,7 +1676,6 @@
   const SUPERVISORY_FALLBACK_UNITS = {
     '9704452107': { id: 'SUPV_9704452107', category: 'Reserve Parties', categoryKey: 'RESERVE', mandal: 'District HQ', route: 'District Head', unitName: 'SP, Srikakulam', officer: 'SP, Srikakulam', phone: '9704452107', isSupervisory: true },
     '9494694956': { id: 'SUPV_9494694956', category: 'QRTs', categoryKey: 'QRT', mandal: 'District HQ', route: 'SWAT Team-1', unitName: 'VAJRA/GAS/SWAT TEAM - 1', officer: 'M. Sudhakar, Traffic PS', phone: '9494694956', isSupervisory: true },
-    '9182312965': { id: 'SUPV_9182312965', category: 'QRTs', categoryKey: 'QRT', mandal: 'District HQ', route: 'SWAT Team-2', unitName: 'VAJRA/GAS/SWAT TEAM - 2', officer: 'P. Appalareddy', phone: '9182312965', isSupervisory: true },
     '6309990886': { id: 'SUPV_6309990886', category: 'Reserve Parties', categoryKey: 'RESERVE', mandal: 'District HQ', route: 'SB Team', unitName: 'CIs SB TEAM', officer: 'CI, SB Team', phone: '6309990886', isSupervisory: true },
     '8919647544': { id: 'SUPV_8919647544', category: 'Reserve Parties', categoryKey: 'RESERVE', mandal: 'District HQ', route: 'Task Force CI', unitName: 'Task Force CI Team', officer: 'CI, Task Force', phone: '8919647544', isSupervisory: true },
     '9704789489': { id: 'SUPV_9704789489', category: 'Reserve Parties', categoryKey: 'RESERVE', mandal: 'District HQ', route: 'RI Admin', unitName: 'RI Admin Team', officer: 'RI Admin, DAR', phone: '9704789489', isSupervisory: true },
@@ -1765,7 +1764,7 @@
     if (btnCount) btnCount.innerText = count;
 
     // Update dynamic live badges on filter bar
-    const totalCats = { 'RM': 112, 'SF': 32, 'SSF': 21, 'QRT': 5, 'RESERVE': 9, 'STATIC': 17 };
+    const totalCats = { 'RM': 112, 'SF': 32, 'SSF': 21, 'QRT': 5, 'RESERVE': 9, 'STATIC': 18 };
     const sourceData = (typeof allUnitsData !== 'undefined' && Array.isArray(allUnitsData) && allUnitsData.length > 0) ? allUnitsData : window.ROUTE_MOBILES_DATA;
     if (Array.isArray(sourceData)) {
       const counts = { 'RM': 0, 'SF': 0, 'SSF': 0, 'QRT': 0, 'RESERVE': 0, 'STATIC': 0 };

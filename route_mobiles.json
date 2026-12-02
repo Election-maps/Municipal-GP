@@ -2522,6 +2522,19 @@
     "pollingStations": "ANGANWADI BUILDING, AYODHYAPURAM"
   },
   {
+    "id": "Static_16",
+    "category": "Static Parties",
+    "categoryKey": "STATIC",
+    "mandal": "Tekkali",
+    "route": "Static",
+    "unitName": "Static (Ayodhyapuram)",
+    "hq": "Ayodhyapuram",
+    "officer": "P. Appalareddy, 9182312965",
+    "phone": "9182312965",
+    "supporting": "",
+    "pollingStations": "Ayodhyapuram, Tekkali"
+  },
+  {
     "id": "Static_18",
     "category": "Static Parties",
     "categoryKey": "STATIC",

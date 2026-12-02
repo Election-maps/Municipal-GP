@@ -20,7 +20,7 @@ const LIVE_MQTT_BROKER = 'wss://broker.emqx.io:8084/mqtt';
 const LIVE_ROOM_CODE = 'SrikakulamPolice';
 const liveUserId = 'control_room_gp_' + Math.random().toString(36).substring(2, 9);
 const LIVE_UNIT_EXPIRY_MS = 9 * 60 * 60 * 1000; // 9 hours active threshold - keeps duty officers steadily visible on map (synchronized with NETRA APK)
-const FORCES_DATASET_VERSION = '2026-12-01_p3_v32_196units';
+const FORCES_DATASET_VERSION = '2026-12-02_p3_v33_197units';
 
 // Immediately clean up expired/offline units from cache
 try {
@@ -64,7 +64,6 @@ try {
 const SUPERVISORY_FALLBACK_UNITS = {
     '9704452107': { id: 'SUPV_9704452107', category: 'Reserve Parties', categoryKey: 'RESERVE', mandal: 'District HQ', route: 'District Head', unitName: 'SP, Srikakulam', officer: 'SP, Srikakulam', phone: '9704452107', isSupervisory: true },
     '9494694956': { id: 'SUPV_9494694956', category: 'QRTs', categoryKey: 'QRT', mandal: 'District HQ', route: 'SWAT Team-1', unitName: 'VAJRA/GAS/SWAT TEAM - 1', officer: 'M. Sudhakar, Traffic PS', phone: '9494694956', isSupervisory: true },
-    '9182312965': { id: 'SUPV_9182312965', category: 'QRTs', categoryKey: 'QRT', mandal: 'District HQ', route: 'SWAT Team-2', unitName: 'VAJRA/GAS/SWAT TEAM - 2', officer: 'P. Appalareddy', phone: '9182312965', isSupervisory: true },
     '6309990886': { id: 'SUPV_6309990886', category: 'Reserve Parties', categoryKey: 'RESERVE', mandal: 'District HQ', route: 'SB Team', unitName: 'CIs SB TEAM', officer: 'CI, SB Team', phone: '6309990886', isSupervisory: true },
     '8919647544': { id: 'SUPV_8919647544', category: 'Reserve Parties', categoryKey: 'RESERVE', mandal: 'District HQ', route: 'Task Force CI', unitName: 'Task Force CI Team', officer: 'CI, Task Force', phone: '8919647544', isSupervisory: true },
     '9704789489': { id: 'SUPV_9704789489', category: 'Reserve Parties', categoryKey: 'RESERVE', mandal: 'District HQ', route: 'RI Admin', unitName: 'RI Admin Team', officer: 'RI Admin, DAR', phone: '9704789489', isSupervisory: true },
