@@ -20,7 +20,7 @@ const LIVE_MQTT_BROKER = 'wss://broker.emqx.io:8084/mqtt';
 const LIVE_ROOM_CODE = 'SrikakulamPolice';
 const liveUserId = 'control_room_gp_' + Math.random().toString(36).substring(2, 9);
 const LIVE_UNIT_EXPIRY_MS = 9 * 60 * 60 * 1000; // 9 hours active threshold - keeps duty officers steadily visible on map (synchronized with NETRA APK)
-const FORCES_DATASET_VERSION = '2026-12-02_p3_v33_197units';
+const FORCES_DATASET_VERSION = '2026-12-02_p3_v34_196units';
 
 // Immediately clean up expired/offline units from cache
 try {

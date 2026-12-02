@@ -21,7 +21,7 @@
   <!-- MQTT.js library -->
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <!-- Pre-loaded Forces Data (Routes, SF, SSF, QRTs, Reserve Parties, Static Parties) -->
-  <script src="route_mobiles_data.js?v=20261202_p3_v38"></script>
+  <script src="route_mobiles_data.js?v=20261202_p3_v39"></script>
   <!-- Pre-loaded Srikakulam Mandals GeoJSON Boundaries -->
   <script src="srikakulam_mandals.js?v=20261119_v3"></script>
 
@@ -900,7 +900,7 @@
     <!-- Supervisory Category Filter Checkboxes (Routes, SF, SSF, QRT, Reserve, Static) -->
     <div id="sdpo-category-filter-bar" style="display: none; align-items: center; gap: 4px; flex-wrap: wrap; margin: 4px 0 6px 0; font-size: 11px;">
       <label style="background: rgba(30, 41, 59, 0.9); border: 1px solid #475569; border-radius: 5px; padding: 2px 6px; color: #f8fafc; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; user-select: none;">
-        <input type="checkbox" id="sdpo-check-all" checked onchange="toggleAllSdpoCategories(this.checked)" style="cursor: pointer; accent-color: #3b82f6;"> <span id="sdpo-lbl-all">All (197)</span>
+        <input type="checkbox" id="sdpo-check-all" checked onchange="toggleAllSdpoCategories(this.checked)" style="cursor: pointer; accent-color: #3b82f6;"> <span id="sdpo-lbl-all">All (196)</span>
       </label>
       <label style="background: rgba(30, 41, 59, 0.9); border: 1px solid rgba(59, 130, 246, 0.5); border-radius: 5px; padding: 2px 6px; color: #93c5fd; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; user-select: none;">
         <input type="checkbox" id="sdpo-check-rm" value="RM" checked onchange="onSdpoCategoryCheckChange('RM', this.checked)" style="cursor: pointer; accent-color: #3b82f6;"> <span id="sdpo-lbl-rm">🚗 Routes (112)</span>
@@ -918,7 +918,7 @@
         <input type="checkbox" id="sdpo-check-reserve" value="RESERVE" checked onchange="onSdpoCategoryCheckChange('RESERVE', this.checked)" style="cursor: pointer; accent-color: #10b981;"> <span id="sdpo-lbl-reserve">🏛️ Reserve (9)</span>
       </label>
       <label style="background: rgba(30, 41, 59, 0.9); border: 1px solid rgba(6, 182, 212, 0.5); border-radius: 5px; padding: 2px 6px; color: #67e8f9; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; user-select: none;">
-        <input type="checkbox" id="sdpo-check-static" value="STATIC" checked onchange="onSdpoCategoryCheckChange('STATIC', this.checked)" style="cursor: pointer; accent-color: #06b6d4;"> <span id="sdpo-lbl-static">🏢 Static (18)</span>
+        <input type="checkbox" id="sdpo-check-static" value="STATIC" checked onchange="onSdpoCategoryCheckChange('STATIC', this.checked)" style="cursor: pointer; accent-color: #06b6d4;"> <span id="sdpo-lbl-static">🏢 Static (17)</span>
       </label>
     </div>
 
@@ -1764,7 +1764,7 @@
     if (btnCount) btnCount.innerText = count;
 
     // Update dynamic live badges on filter bar
-    const totalCats = { 'RM': 112, 'SF': 32, 'SSF': 21, 'QRT': 5, 'RESERVE': 9, 'STATIC': 18 };
+    const totalCats = { 'RM': 112, 'SF': 32, 'SSF': 21, 'QRT': 5, 'RESERVE': 9, 'STATIC': 17 };
     const sourceData = (typeof allUnitsData !== 'undefined' && Array.isArray(allUnitsData) && allUnitsData.length > 0) ? allUnitsData : window.ROUTE_MOBILES_DATA;
     if (Array.isArray(sourceData)) {
       const counts = { 'RM': 0, 'SF': 0, 'SSF': 0, 'QRT': 0, 'RESERVE': 0, 'STATIC': 0 };

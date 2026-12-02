@@ -2444,19 +2444,6 @@ window.ROUTE_MOBILES_DATA = [
     "pollingStations": "Z P H SCHOOL, ALUDU"
   },
   {
-    "id": "Static_10",
-    "category": "Static Parties",
-    "categoryKey": "STATIC",
-    "mandal": "Saravakota",
-    "route": "Static",
-    "unitName": "Static (SATRAM)",
-    "hq": "SATRAM",
-    "officer": "SI-Burja P.S M Pravalika, 6309990855",
-    "phone": "6309990855",
-    "supporting": "",
-    "pollingStations": "M P P SCHOOL, SATRAM"
-  },
-  {
     "id": "Static_11",
     "category": "Static Parties",
     "categoryKey": "STATIC",
