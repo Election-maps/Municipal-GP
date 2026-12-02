@@ -1774,7 +1774,7 @@
         </div>
     </div>
     <!-- Load Local Stations Dataset & Precomputed Road Routes Geometry -->
-    <script src="data/stations.js?v=20261201_p3_v34"></script>
+    <script src="data/stations.js?v=20261202_p3_v35"></script>
     <script defer src="data/routes_geometry.js?v=20261126_v2"></script>
     <!-- Main Application JavaScript Logic -->
     <script>
@@ -1831,7 +1831,7 @@
             initMainMap();
         }
         // Initialize Data (LocalStorage -> window.INITIAL_STATIONS -> fetch fallback)
-        const CURRENT_STATIONS_DATASET_VERSION = "2026-12-01_p3_372_coords_fix_v4";
+        const CURRENT_STATIONS_DATASET_VERSION = "2026-12-02_p3_372_coords_fix_v5";
         async function initializeDataset() {
             const DATASET_VERSION = CURRENT_STATIONS_DATASET_VERSION;
             const savedVer = localStorage.getItem('POLICE_ELECTION_DATASET_VERSION');
