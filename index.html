@@ -210,9 +210,66 @@
         ::-webkit-scrollbar-thumb:hover {
             background: #94a3b8;
         }
+        /* Admin Login Gate: Hide all dashboard/portal elements until authenticated */
+        html:not(.netra-auth-ok) body > *:not(#netra-login-overlay) {
+            display: none !important;
+        }
+        html.netra-auth-ok #netra-login-overlay {
+            display: none !important;
+        }
     </style>
+    <script>
+        (function() {
+            try {
+                if (sessionStorage.getItem('netra_admin_auth') === '1') {
+                    document.documentElement.classList.add('netra-auth-ok');
+                }
+            } catch (e) {}
+        })();
+    </script>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans antialiased text-xs min-h-screen flex flex-col">
+    <!-- Control Room Admin Login Gate Overlay -->
+    <div id="netra-login-overlay" class="fixed inset-0 z-[999999] bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-slate-900/95 border border-blue-500/40 rounded-2xl shadow-2xl overflow-hidden backdrop-blur-md">
+            <div class="bg-gradient-to-r from-slate-950 via-blue-950 to-slate-950 px-6 py-5 border-b border-blue-800/50 text-center">
+                <div class="flex items-center justify-center gap-4 mb-3">
+                    <img src="ap_police_logo.png" alt="AP Police" class="h-12 w-auto object-contain drop-shadow" />
+                    <img src="srikakulam_police_logo.png" alt="Srikakulam Police" class="h-12 w-auto object-contain drop-shadow" />
+                </div>
+                <img src="netra_title_banner.png?v=20261121_07" alt="NETRA - Srikakulam District Police" class="h-14 w-auto mx-auto object-contain drop-shadow" />
+                <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400 mt-2">Control Room Portal Login</p>
+            </div>
+            <form id="netra-login-form" onsubmit="return handleNetraAdminLogin(event)" class="p-6 space-y-4">
+                <div>
+                    <label for="netra-login-user" class="block text-xs font-bold text-slate-300 mb-1.5">
+                        <i class="fa-solid fa-user-shield text-sky-400 mr-1"></i> User Name
+                    </label>
+                    <input type="text" id="netra-login-user" autocomplete="username" required placeholder="Enter User Name"
+                        class="w-full px-3.5 py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white text-sm font-semibold focus:outline-none focus:border-sky-400 focus:ring-2 focus:ring-sky-500/30" />
+                </div>
+                <div>
+                    <label for="netra-login-pass" class="block text-xs font-bold text-slate-300 mb-1.5">
+                        <i class="fa-solid fa-lock text-amber-400 mr-1"></i> Password
+                    </label>
+                    <div class="relative">
+                        <input type="password" id="netra-login-pass" autocomplete="current-password" required placeholder="Enter Password"
+                            class="w-full px-3.5 py-2.5 pr-10 rounded-lg bg-slate-800 border border-slate-600 text-white text-sm font-semibold focus:outline-none focus:border-sky-400 focus:ring-2 focus:ring-sky-500/30" />
+                        <button type="button" onclick="toggleNetraAdminPasswordVisibility()" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1" title="Show/Hide Password">
+                            <i id="netra-login-eye" class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <div id="netra-login-error" class="hidden p-2.5 rounded-lg bg-rose-950/80 border border-rose-500/60 text-rose-200 text-xs font-bold flex items-center gap-2">
+                    <i class="fa-solid fa-triangle-exclamation text-rose-400"></i>
+                    <span id="netra-login-error-text">Invalid User Name or Password!</span>
+                </div>
+                <button type="submit" class="w-full py-2.5 px-4 rounded-lg bg-gradient-to-r from-blue-600 to-sky-600 hover:from-blue-500 hover:to-sky-500 text-white font-extrabold text-sm shadow-lg transition flex items-center justify-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-right-to-bracket"></i> Login
+                </button>
+            </form>
+        </div>
+    </div>
     <!-- Top Official Police Navigation Header (CENTERED 2-TIER DESIGN) -->
     <header class="bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 text-white shadow-2xl sticky top-0 z-[1100] border-b border-blue-900/40">
         <!-- Main Official Branding Block - CENTERED BALANCED CONTAINER -->
@@ -257,6 +314,9 @@
                     </button>
                     <button onclick="openDataModal()" class="px-2.5 py-1.5 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 transition border border-slate-700/60 shadow-sm" title="Data Backup / Restore">
                         <i class="fa-solid fa-database"></i>
+                    </button>
+                    <button type="button" onclick="logoutNetraAdmin()" id="btn-admin-logout" class="px-3 py-1.5 rounded-lg font-bold text-xs bg-rose-700 hover:bg-rose-600 text-white transition flex items-center gap-1.5 border border-rose-500/60 shadow-sm cursor-pointer" title="Lock / Logout Portal">
+                        <i class="fa-solid fa-right-from-bracket"></i> Logout
                     </button>
                 </nav>
             </div>
@@ -1778,6 +1838,54 @@
     <script defer src="data/routes_geometry.js?v=20261126_v2"></script>
     <!-- Main Application JavaScript Logic -->
     <script>
+        // Admin Portal Authentication Handlers
+        function handleNetraAdminLogin(event) {
+            if (event) event.preventDefault();
+            const userEl = document.getElementById('netra-login-user');
+            const passEl = document.getElementById('netra-login-pass');
+            const errEl = document.getElementById('netra-login-error');
+            const errTxt = document.getElementById('netra-login-error-text');
+            const u = (userEl ? userEl.value : '').trim();
+            const p = (passEl ? passEl.value : '').trim();
+
+            if (u === 'Admin' && p === 'Admin') {
+                if (errEl) errEl.classList.add('hidden');
+                try { sessionStorage.setItem('netra_admin_auth', '1'); } catch (e) {}
+                document.documentElement.classList.add('netra-auth-ok');
+                if (passEl) passEl.value = '';
+                return false;
+            }
+            if (errTxt) errTxt.innerText = 'తప్పు యూజర్ లేదా పాస్‌వర్డ్! (Invalid User Name or Password)';
+            if (errEl) errEl.classList.remove('hidden');
+            if (passEl) {
+                passEl.value = '';
+                passEl.focus();
+            }
+            return false;
+        }
+        function toggleNetraAdminPasswordVisibility() {
+            const passEl = document.getElementById('netra-login-pass');
+            const eyeEl = document.getElementById('netra-login-eye');
+            if (!passEl) return;
+            if (passEl.type === 'password') {
+                passEl.type = 'text';
+                if (eyeEl) { eyeEl.classList.remove('fa-eye'); eyeEl.classList.add('fa-eye-slash'); }
+            } else {
+                passEl.type = 'password';
+                if (eyeEl) { eyeEl.classList.remove('fa-eye-slash'); eyeEl.classList.add('fa-eye'); }
+            }
+        }
+        function logoutNetraAdmin() {
+            try { sessionStorage.removeItem('netra_admin_auth'); } catch (e) {}
+            document.documentElement.classList.remove('netra-auth-ok');
+            const userEl = document.getElementById('netra-login-user');
+            const passEl = document.getElementById('netra-login-pass');
+            const errEl = document.getElementById('netra-login-error');
+            if (userEl) userEl.value = '';
+            if (passEl) passEl.value = '';
+            if (errEl) errEl.classList.add('hidden');
+            if (userEl) userEl.focus();
+        }
         // Global State
         let allStations = [];
         let filteredMapStations = [];
